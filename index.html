@@ -1,0 +1,1571 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>计算机视觉考点实验台</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: an exam workbench — sticky tab rail; each tool = an input panel beside its worked table or tree */
+:root {
+  --bg: #f2f3f7; --surface: #fcfcfe; --sunk: #e6e8ef; --line: #cbd0dc; --fg: #161a26; --muted: #5c6475;
+  --accent: #3b5bdb; --accent-soft: #dfe5fb; --hi: #a05a00; --hi-soft: #f7e6c8; --p1: #2a63c4; --p2: #23824f; --p3: #b8641a; --p4: #7a4bb5;
+  --ok: #1f7a4c; --bad: #b3382f; --max: #2a63c4; --min: #b8641a;
+  --font-sans: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, "Microsoft YaHei", monospace;
+  --r: 8px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1117; --surface: #151c2a; --sunk: #0a0e14; --line: #2b3546; --fg: #e8ecf2; --muted: #8a93a6;
+  --accent: #8ea8ff; --accent-soft: #1d2747; --hi: #ffd166; --hi-soft: #3a3220; --p1: #5dadec; --p2: #7bd389; --p3: #f5a65b; --p4: #b392f0;
+  --ok: #7bd389; --bad: #e85d75; --max: #5dadec; --min: #f5a65b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d1117; --surface: #151c2a; --sunk: #0a0e14; --line: #2b3546; --fg: #e8ecf2; --muted: #8a93a6;
+  --accent: #8ea8ff; --accent-soft: #1d2747; --hi: #ffd166; --hi-soft: #3a3220; --p1: #5dadec; --p2: #7bd389; --p3: #f5a65b; --p4: #b392f0;
+  --ok: #7bd389; --bad: #e85d75; --max: #5dadec; --min: #f5a65b; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--font-sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+.wrap { max-width: 1160px; margin: 0 auto }
+header { padding-block: 26px 10px; display: grid; gap: 6px }
+h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin: 0; letter-spacing: .01em; text-wrap: balance }
+h1 .tag { font: 600 13px var(--font-mono); color: var(--accent); vertical-align: middle; margin-left: 10px; letter-spacing: .06em }
+.lede { color: var(--muted); margin: 0; max-width: 70ch }
+.badge { display: inline-flex; align-items: center; gap: 8px; font: 600 13px var(--font-mono); padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); width: fit-content }
+.badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok) }
+.badge.bad .dot { background: var(--bad) }
+nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; border-bottom: 1px solid var(--line);
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin }
+nav button { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 6px 14px;
+  font: 600 14px var(--font-sans); cursor: pointer }
+nav button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface) }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px }
+section { padding-block: 18px 6px; display: grid; gap: 16px }
+h2 { margin: 0; font-size: 22px; text-wrap: balance }
+h3 { margin: 0 0 6px; font-size: 16px }
+.hint { color: var(--muted); margin: 0; font-size: 14px; max-width: 72ch }
+.bench { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 16px; align-items: start }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr) } }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; min-width: 0 }
+.panel.sunk { background: var(--sunk) }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+label { font-size: 13px; color: var(--muted); display: grid; gap: 3px }
+input[type=number], input[type=text], select, textarea { font: 14px var(--font-mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 8px; width: 100%; min-width: 0 }
+input[type=number] { width: 78px }
+input[type=range] { width: 100%; accent-color: var(--accent) }
+textarea { min-height: 70px; resize: vertical }
+.btn { border: 1px solid var(--accent); background: var(--accent); color: var(--surface); border-radius: 6px; padding: 6px 14px; font: 600 14px var(--font-sans); cursor: pointer }
+.btn.ghost { background: transparent; color: var(--accent) }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex-wrap: wrap }
+.seg button { border: 0; background: var(--surface); color: var(--fg); padding: 5px 11px; font: 600 13px var(--font-sans); cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent) }
+.tbl { overflow-x: auto; min-width: 0 }
+table { border-collapse: collapse; font: 13px var(--font-mono); font-variant-numeric: tabular-nums; min-width: 100% }
+th, td { border: 1px solid var(--line); padding: 4px 8px; text-align: center; white-space: nowrap }
+th { background: var(--sunk); color: var(--muted); font-weight: 600 }
+tr.hl td { background: var(--hi-soft) }
+td.l { text-align: left }
+.ok { color: var(--ok) } .bad { color: var(--bad) } .mono { font-family: var(--font-mono) } .muted { color: var(--muted) } .hiC { color: var(--hi) }
+.out { font: 14px var(--font-mono); white-space: pre-wrap; word-break: break-word; margin: 0 }
+.err { color: var(--bad); font-size: 13px; margin: 0 }
+.big { font: 600 22px var(--font-mono); color: var(--hi) }
+.stats { display: flex; flex-wrap: wrap; gap: 10px }
+.stat { background: var(--sunk); border-radius: 6px; padding: 6px 12px; display: grid; min-width: 96px }
+.stat b { font: 600 18px var(--font-mono) } .stat span { font-size: 12px; color: var(--muted) }
+.cheat { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 6px; align-content: start }
+.card h3 { display: flex; gap: 8px; align-items: baseline }
+.card h3 .n { font: 600 13px var(--font-mono); color: var(--accent) }
+.k { font-size: 13.5px; line-height: 1.55 }
+.k b { font: 600 11px var(--font-mono); letter-spacing: .08em; padding: 1px 6px; border-radius: 4px; margin-right: 6px; vertical-align: 1px }
+.k.kd b { background: var(--hi-soft); color: var(--hi) } .k.err b { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad) }
+.k.tip b { background: var(--accent-soft); color: var(--accent) }
+.boards { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.bd { display: grid; grid-template-columns: repeat(3, 22px); grid-auto-rows: 22px; gap: 2px; padding: 3px; border: 2px solid var(--line); border-radius: 4px; font: 600 13px var(--font-mono) }
+.bd i { display: grid; place-items: center; background: var(--sunk); font-style: normal; border-radius: 2px }
+.bd i.e { background: transparent } .bd i.w { color: var(--p3) }
+.bd.goal { border-color: var(--hi) }
+.mv { font: 600 12px var(--font-mono); color: var(--muted) }
+.svgwrap { overflow-x: auto; min-width: 0; background: var(--sunk); border-radius: 6px; border: 1px solid var(--line) }
+svg text { font-family: var(--font-mono) }
+.bars { display: grid; gap: 4px }
+.bar { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; align-items: center; font: 13px var(--font-mono) }
+.bar > div { height: 14px; background: var(--sunk); border-radius: 3px; overflow: hidden }
+.bar > div > i { display: block; height: 100%; background: var(--accent) }
+canvas { width: 100%; max-width: 100%; display: block; background: var(--sunk); border-radius: 6px; border: 1px solid var(--line) }
+.tree ul { list-style: none; margin: 0; padding-left: 18px; border-left: 1px dashed var(--line) }
+.tree > ul { padding-left: 0; border: 0 }
+.tree li { padding: 2px 0; font: 14px var(--font-mono) }
+.tree .attr { color: var(--accent); font-weight: 600 } .tree .leaf { color: var(--hi); font-weight: 600 } .tree .val { color: var(--muted) }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 8px }
+.q .topic { font: 600 12px var(--font-mono); color: var(--accent) }
+.q .opts { display: grid; gap: 6px }
+.q label { color: var(--fg); font-size: 14px; display: flex; gap: 8px; align-items: flex-start; cursor: pointer }
+.q.right { border-color: var(--ok) } .q.wrong { border-color: var(--bad) }
+.q .why { font-size: 13.5px; color: var(--muted) }
+.quizbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+</style>
+
+<div class="wrap">
+<header>
+  <h1>计算机视觉考点实验台<span class="tag">CV LAB</span></h1>
+  <p class="lede">《一口气速通·计算机视觉》的配套工具：相机投影与畸变、直方图均衡、滤波、Sobel / Canny / 霍夫、Harris、RANSAC 次数、单应、对极几何、双目深度、LK 光流、卡尔曼与匈牙利、大津法、形态学与连通域、IoU / NMS / AP、RoI 池化与 RoI Align、网络尺寸、ViT 参数和 NeRF 体渲染。换成你自己的数字，就能把每道计算题再算一遍；核心算法与视频用的 cv.py 逐项对拍。</p>
+  <div class="badge" id="selftest"><span class="dot"></span><span>自检中…</span></div>
+</header>
+<nav role="tablist" id="tabs"></nav>
+
+<section id="cheat" data-tab="速查">
+  <h2>各章考点速查</h2>
+  <p class="hint">每章结尾的“考点 / 易错点”卡片，按视频章节排列；“例题”是视频里算过的数字。</p>
+  <div class="cheat" id="cheatGrid"></div>
+</section>
+
+<section id="cam" data-tab="相机" hidden>
+  <h2>针孔相机：x ~ K [R | t] X</h2>
+  <div class="bench">
+    <div class="panel">
+      <h3>内参 K</h3>
+      <div class="row"><label>fx<input type="number" id="cFx" value="800"></label><label>fy<input type="number" id="cFy" value="800"></label>
+        <label>cx<input type="number" id="cCx" value="320"></label><label>cy<input type="number" id="cCy" value="240"></label></div>
+      <h3>外参：绕 x、y、z 轴旋转（度），再平移 t</h3>
+      <div class="row"><label>rx<input type="number" id="cRx" value="0" step="5"></label><label>ry<input type="number" id="cRy" value="0" step="5"></label>
+        <label>rz<input type="number" id="cRz" value="0" step="5"></label><label>tx<input type="number" id="cTx" value="0" step="0.1"></label>
+        <label>ty<input type="number" id="cTy" value="0" step="0.1"></label><label>tz<input type="number" id="cTz" value="2" step="0.1"></label></div>
+      <div class="row"><label>世界点 X<input type="text" id="cX" value="1 0.5 2"></label><label>平行线方向 d<input type="text" id="cD" value="1 0 1"></label></div>
+      <p class="err" id="camerr"></p>
+      <div id="camout"></div>
+      <p class="hint">R = R<sub>z</sub>·R<sub>y</sub>·R<sub>x</sub>。顺序：先外参变到相机坐标，再除以 Z<sub>c</sub>，最后乘焦距、加主点。消失点 v ~ K·R·d 与直线的位置无关；R·d 的 z 分量为 0 时（直线平行于成像平面）没有有限消失点。</p>
+    </div>
+    <div class="panel">
+      <h3>成像平面：单位立方体（以世界原点为中心）、点 X 与消失点</h3>
+      <div class="svgwrap" id="camsvg"></div>
+    </div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>镜头畸变（Brown–Conrady，归一化坐标）</h3>
+      <div class="row"><label>k₁<input type="number" id="dK1" value="-0.25" step="0.05"></label><label>k₂<input type="number" id="dK2" value="0" step="0.05"></label>
+        <label>p₁<input type="number" id="dP1" value="0" step="0.01"></label><label>p₂<input type="number" id="dP2" value="0" step="0.01"></label></div>
+      <div class="row"><label>点 (x, y)<input type="text" id="dXY" value="0.5 0.3"></label></div>
+      <p class="err" id="derr"></p>
+      <p class="out" id="dout"></p>
+      <p class="hint">x<sub>d</sub> = x(1 + k₁r² + k₂r⁴) + 2p₁xy + p₂(r² + 2x²)。k₁ &lt; 0：越往外越往里收，是桶形；k₁ &gt; 0：枕形。浅色是理想网格，深色是畸变后的网格。</p>
+    </div>
+    <div class="panel"><div class="svgwrap" id="dsvg"></div></div>
+  </div>
+</section>
+
+<section id="img" data-tab="图像 · 滤波" hidden>
+  <h2>颜色、插值、直方图均衡与空间滤波</h2>
+  <div class="two">
+    <div class="panel">
+      <h3>RGB → 灰度 / HSV</h3>
+      <div class="row"><label>R<input type="number" id="rgR" value="200" min="0" max="255"></label><label>G<input type="number" id="rgG" value="100" min="0" max="255"></label>
+        <label>B<input type="number" id="rgB" value="50" min="0" max="255"></label></div>
+      <div id="rgout"></div>
+      <p class="hint">Gray = 0.299R + 0.587G + 0.114B；V = max，S = (max − min)/max，H 按哪个分量最大分三段。OpenCV 8 位图存 H/2（0–179）和 S×255。</p>
+    </div>
+    <div class="panel">
+      <h3>双线性插值（先横后竖）</h3>
+      <div class="row"><label>f(0, 0)<input type="number" id="bF00" value="10"></label><label>f(1, 0)<input type="number" id="bF10" value="20"></label>
+        <label>f(0, 1)<input type="number" id="bF01" value="30"></label><label>f(1, 1)<input type="number" id="bF11" value="40"></label></div>
+      <div class="row"><label>x<input type="number" id="bX" value="0.3" step="0.1" min="0" max="1"></label><label>y<input type="number" id="bY" value="0.6" step="0.1" min="0" max="1"></label></div>
+      <p class="err" id="berr"></p>
+      <p class="out" id="bout"></p>
+      <p class="hint">f(x, y) 里 x 是列、y 是行。四个权重之和为 1。</p>
+    </div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>直方图均衡化（表格法）</h3>
+      <label>各灰度级的像素数 n₀ n₁ …（个数就是 L）<textarea id="heN">790 1023 850 656 329 245 122 81</textarea></label>
+      <p class="err" id="heerr"></p>
+      <p class="hint">s<sub>k</sub> = round((L − 1)·Σ<sub>j≤k</sub> n<sub>j</sub> / N)。默认是 Gonzalez 例 3.5；教材先把概率舍到两位小数，所以“取整前”一列会和书上差零点零几，取整后相同。</p>
+    </div>
+    <div class="panel"><div class="tbl" id="heout"></div><div class="svgwrap" id="hesvg"></div></div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>空间滤波（相关）与中值滤波</h3>
+      <label>图像矩阵<textarea id="flI">12 14 13 15 14
+11 255 12 13 14
+13 12 0 12 13
+14 13 12 11 12
+12 14 13 255 13</textarea></label>
+      <div class="seg" id="flK"><button data-v="box" aria-pressed="true">均值</button><button data-v="gauss" aria-pressed="false">高斯</button><button data-v="sobelX" aria-pressed="false">Sobel x</button>
+        <button data-v="sobelY" aria-pressed="false">Sobel y</button><button data-v="laplace4" aria-pressed="false">拉普拉斯</button><button data-v="custom" aria-pressed="false">自定义</button></div>
+      <div class="row"><label>均值 / 高斯核大小<input type="number" id="flN" value="3" min="1" step="2"></label><label>高斯 σ<input type="number" id="flS" value="1" step="0.1" min="0.1"></label>
+        <label>边界<select id="flB"><option value="reflect101">反射 101（OpenCV 默认）</option><option value="replicate">复制边缘</option><option value="reflect">反射（含边缘）</option><option value="zero">补 0</option></select></label></div>
+      <label>自定义卷积核<textarea id="flC">0 -1 0
+-1 5 -1
+0 -1 0</textarea></label>
+      <p class="err" id="flerr"></p>
+      <p class="hint">这里算的是相关（核不翻转），和 cv2.filter2D 一致；卷积要先把核转 180°，对称核两者相同。默认第 (1, 1) 格就是视频例题：均值 38，中值 12。</p>
+    </div>
+    <div class="panel">
+      <h3>当前的核</h3><div class="tbl" id="flKout"></div>
+      <h3>滤波结果（点一格看算式）</h3><div class="tbl" id="flout"></div>
+      <p class="out" id="flcalc"></p>
+      <h3>3×3 中值滤波（复制边缘）</h3><div class="tbl" id="flmed"></div>
+    </div>
+  </div>
+</section>
+
+<section id="edge" data-tab="边缘 · 霍夫" hidden>
+  <h2>Sobel、Canny 与霍夫变换</h2>
+  <div class="two">
+    <div class="panel">
+      <h3>3×3 邻域的 Sobel 梯度</h3>
+      <label>邻域<textarea id="sbP">50 60 90
+40 70 120
+30 80 150</textarea></label>
+      <p class="err" id="sberr"></p>
+      <div id="sbout"></div>
+      <p class="hint">Gx 核 [−1 0 1; −2 0 2; −1 0 1]，Gy 核 [−1 −2 −1; 0 0 0; 1 2 1]（y 轴向下）。梯度方向 θ = atan2(Gy, Gx)，边缘方向和它垂直。</p>
+    </div>
+    <div class="panel">
+      <h3>霍夫变换：点变曲线，共线变共点</h3>
+      <label>点（每行 x y）<textarea id="hgP">1 3
+2 2
+3 1</textarea></label>
+      <p class="err" id="hgerr"></p>
+      <p class="out" id="hgout"></p>
+      <p class="hint">ρ = x·cos θ + y·sin θ，θ ∈ [0°, 180°)。累加器 θ 步长 1°、ρ 步长 0.05，取票数最多的格子。</p>
+    </div>
+  </div>
+  <div class="panel"><div class="svgwrap" id="hgsvg"></div></div>
+  <div class="bench">
+    <div class="panel">
+      <h3>Canny（规则与 cv2.Canny 相同）</h3>
+      <div class="row"><label>噪声 σ <b id="cnNv"></b><input type="range" id="cnN" min="0" max="40" value="12"></label><label>高斯平滑 σ <b id="cnSv"></b><input type="range" id="cnS" min="0" max="3" step="0.1" value="1.2"></label></div>
+      <div class="row"><label>低阈值 <b id="cnLv"></b><input type="range" id="cnL" min="0" max="600" step="10" value="100"></label><label>高阈值 <b id="cnHv"></b><input type="range" id="cnH" min="0" max="900" step="10" value="250"></label></div>
+      <label class="row" style="color:var(--fg)"><input type="checkbox" id="cnL2"> L2 梯度幅值（不勾选时用 |Gx| + |Gy|）</label>
+      <div id="cnstat"></div>
+      <p class="hint">四步：高斯平滑 → Sobel 梯度 → 沿梯度方向的非极大值抑制 → 双阈值 + 8 邻域滞后连接。阈值作用在没有归一化的 Sobel 幅值上。高阈值决定“种子”，低阈值决定能连多远。</p>
+    </div>
+    <div class="panel"><div class="two"><div><h3>输入</h3><canvas id="cnA" width="160" height="120" style="image-rendering:pixelated"></canvas></div>
+      <div><h3>边缘</h3><canvas id="cnB" width="160" height="120" style="image-rendering:pixelated"></canvas></div></div></div>
+  </div>
+</section>
+
+<section id="feat" data-tab="角点 · 特征" hidden>
+  <h2>Harris、SIFT 参数、HOG 与 Viola–Jones</h2>
+  <div class="bench">
+    <div class="panel">
+      <h3>Harris：R = det M − k·(tr M)²</h3>
+      <div class="seg" id="hrMode"><button data-v="m" aria-pressed="true">直接给 M</button><button data-v="g" aria-pressed="false">给窗口内的梯度</button></div>
+      <div class="row" id="hrM"><label>ΣIx²<input type="number" id="hrA" value="20"></label><label>ΣIxIy<input type="number" id="hrB" value="0"></label><label>ΣIy²<input type="number" id="hrC" value="18"></label></div>
+      <label id="hrGl" hidden>窗口内每个像素的 Ix Iy（每行一对）<textarea id="hrG">4 1
+3 -2
+5 0
+-1 4
+0 3
+2 5
+4 4
+-3 2
+1 -4</textarea></label>
+      <div class="row"><label>k<input type="number" id="hrK" value="0.04" step="0.01"></label><label>判定阈值 |R| &gt;<input type="number" id="hrT" value="5" step="1"></label></div>
+      <p class="err" id="hrerr"></p>
+      <div id="hrout"></div>
+      <p class="hint">R 大于阈值是角点，小于负阈值是边缘，其余是平坦。实际检测用相对阈值（例如 0.01 × 全图最大 R）再做非极大值抑制。</p>
+    </div>
+    <div class="panel"><h3>特征值平面：λ₁、λ₂ 都大才是角点</h3><div class="svgwrap" id="hrsvg"></div></div>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <h3>SIFT 尺度空间参数</h3>
+      <div class="row"><label>每组尺度数 s<input type="number" id="sfS" value="3" min="1"></label><label>边缘主曲率比 r<input type="number" id="sfR" value="10" min="1"></label><label>σ₀<input type="number" id="sfG" value="1.6" step="0.1"></label></div>
+      <div class="tbl" id="sfout"></div>
+    </div>
+    <div class="panel">
+      <h3>HOG：一个梯度按距离投给相邻两个方向桶</h3>
+      <div class="row"><label>幅值<input type="number" id="hvM" value="10"></label><label>方向（度，0–180）<input type="number" id="hvA" value="25"></label></div>
+      <div class="bars" id="hvout"></div>
+      <h3>HOG 描述子维数</h3>
+      <div class="row"><label>窗口宽<input type="number" id="hdW" value="64"></label><label>窗口高<input type="number" id="hdH" value="128"></label><label>细胞<input type="number" id="hdC" value="8"></label>
+        <label>块（细胞数）<input type="number" id="hdB" value="2"></label><label>块步长<input type="number" id="hdS" value="8"></label><label>方向数<input type="number" id="hdN" value="9"></label></div>
+      <p class="err" id="hderr"></p>
+      <p class="out" id="hdout"></p>
+    </div>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <h3>积分图：任意矩形 4 次查表</h3>
+      <label>图像<textarea id="iiI">3 1 2 4
+2 5 1 3
+4 2 6 1
+1 3 2 5</textarea></label>
+      <div class="row"><label>x<input type="number" id="iiX" value="1" min="0"></label><label>y<input type="number" id="iiY" value="1" min="0"></label><label>w<input type="number" id="iiW" value="2" min="1"></label><label>h<input type="number" id="iiH" value="2" min="1"></label></div>
+      <p class="err" id="iierr"></p>
+      <div class="tbl" id="iiout"></div>
+      <p class="out" id="iicalc"></p>
+    </div>
+    <div class="panel">
+      <h3>Haar 特征数与级联</h3>
+      <div class="row"><label>窗口宽<input type="number" id="haW" value="24" min="1"></label><label>窗口高<input type="number" id="haH" value="24" min="1"></label></div>
+      <div class="tbl" id="haout"></div>
+      <div class="row"><label>级数 n<input type="number" id="caN" value="10" min="1"></label><label>每级检测率 d<input type="number" id="caD" value="0.99" step="0.005"></label><label>每级误检率 f<input type="number" id="caF" value="0.3" step="0.05"></label></div>
+      <p class="out" id="caout"></p>
+    </div>
+  </div>
+</section>
+
+<section id="geo" data-tab="几何 · 立体" hidden>
+  <h2>RANSAC、单应、对极几何与双目</h2>
+  <div class="two">
+    <div class="panel">
+      <h3>RANSAC 需要的迭代次数</h3>
+      <div class="row"><label>置信度 p<input type="number" id="rsP" value="0.99" step="0.01"></label><label>内点比例 w<input type="number" id="rsW" value="0.5" step="0.05"></label><label>最小样本数 s<input type="number" id="rsS" value="4" min="1"></label></div>
+      <p class="err" id="rserr"></p>
+      <p class="out" id="rsout"></p>
+      <div class="tbl" id="rstbl"></div>
+    </div>
+    <div class="panel">
+      <h3>变换的层次（二维）</h3>
+      <div class="tbl" id="dofout"></div>
+      <p class="hint">最少点对 = 自由度 ÷ 2（每对点给 2 个方程）。单应适用于平面场景或相机纯旋转。</p>
+    </div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>由点对求单应 H（至少 4 对）</h3>
+      <label>每行 x y u v（(x, y) 映到 (u, v)）<textarea id="hmP">0 0 0 0
+1 0 4 0
+1 1 3 2
+0 1 1 2</textarea></label>
+      <div class="row"><label>再映射一个点 (x, y)<input type="text" id="hmQ" value="0.5 0.5"></label></div>
+      <p class="err" id="hmerr"></p>
+      <div class="tbl" id="hmout"></div>
+      <p class="out" id="hmq"></p>
+      <p class="hint">两组点先各自归一化（重心移到原点、平均距离 √2），每对点列 2 个方程，令 h₃₃ = 1 解出其余 8 个，再反归一化；多于 4 对时是最小二乘。三点共线时无解。算完要除以第三个分量。</p>
+    </div>
+    <div class="panel"><div class="svgwrap" id="hmsvg"></div></div>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <h3>本质矩阵、基础矩阵与极线</h3>
+      <div class="row"><label>f<input type="number" id="epF" value="1"></label><label>cx<input type="number" id="epCx" value="0"></label><label>cy<input type="number" id="epCy" value="0"></label>
+        <label>R：绕 y 轴（度）<input type="number" id="epRy" value="0" step="5"></label></div>
+      <div class="row"><label>t<input type="text" id="epT" value="-1 0 0"></label><label>图 1 中的点 x<input type="text" id="epX" value="2 3"></label></div>
+      <p class="err" id="eperr"></p>
+      <div id="epout"></div>
+      <p class="hint">E = [t]× R（归一化坐标），F = K⁻ᵀ E K⁻¹（像素坐标，两台相机同一个 K）。约束 x₂ᵀ F x₁ = 0；l₂ = F x₁ 是第二幅图里的极线，极点 e₂ ~ K t。默认是视频的例子：相机 2 在相机 1 右边 1 个单位、R = I，极线是水平的。</p>
+    </div>
+    <div class="panel">
+      <h3>双目深度 Z = f·B / d</h3>
+      <div class="row"><label>f（像素）<input type="number" id="stF" value="700"></label><label>基线 B（米）<input type="number" id="stB" value="0.12" step="0.01"></label>
+        <label>视差 d（像素）<input type="number" id="stD" value="35"></label><label>视差误差 Δd<input type="number" id="stE" value="1" step="0.25"></label></div>
+      <p class="err" id="sterr"></p>
+      <div id="stout"></div>
+      <div class="svgwrap" id="stsvg"></div>
+      <p class="hint">前提：左右图已校正（极线水平），两相机主点横坐标相同。主点不同时要加上主点差，例如视频里 Middlebury 摩托车图：Z = f·B / (d + 31.086)。</p>
+      <h3>校正后双目的三角化</h3>
+      <div class="row"><label>f<input type="number" id="trF" value="500"></label><label>B<input type="number" id="trB" value="0.4" step="0.05"></label><label>cx<input type="number" id="trCx" value="320"></label><label>cy<input type="number" id="trCy" value="240"></label></div>
+      <div class="row"><label>x_L<input type="number" id="trXl" value="380"></label><label>x_R<input type="number" id="trXr" value="300"></label><label>y<input type="number" id="trY" value="200"></label></div>
+      <p class="err" id="trerr"></p>
+      <p class="out" id="trout"></p>
+    </div>
+  </div>
+</section>
+
+<section id="track" data-tab="光流 · 跟踪" hidden>
+  <h2>LK 光流、卡尔曼滤波与匈牙利匹配</h2>
+  <div class="two">
+    <div class="panel">
+      <h3>Lucas–Kanade：窗口内求和，解 2×2 方程</h3>
+      <div class="row"><label>ΣIx²<input type="number" id="lkA" value="10"></label><label>ΣIxIy<input type="number" id="lkB" value="2"></label><label>ΣIy²<input type="number" id="lkC" value="5"></label>
+        <label>ΣIxIt<input type="number" id="lkD" value="-14"></label><label>ΣIyIt<input type="number" id="lkE" value="-12"></label></div>
+      <p class="err" id="lkerr"></p>
+      <div id="lkout"></div>
+      <p class="hint">[ΣIx² ΣIxIy; ΣIxIy ΣIy²]·[u; v] = −[ΣIxIt; ΣIyIt]。左边就是 Harris 的 M：两个特征值都大才解得稳；只有一个方向有梯度时矩阵奇异，这就是孔径问题。</p>
+    </div>
+    <div class="panel">
+      <h3>匈牙利算法（行 = 轨迹，列 = 检测）</h3>
+      <label>代价矩阵（例如 1 − IoU）<textarea id="huC">0.9 0.2 0.7
+0.3 0.8 0.4
+0.6 0.5 0.1</textarea></label>
+      <p class="err" id="huerr"></p>
+      <div class="tbl" id="huout"></div>
+      <p class="out" id="hucost"></p>
+    </div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>一维匀速卡尔曼滤波</h3>
+      <div class="row"><label>初始位置<input type="number" id="kfX" value="0"></label><label>初始速度<input type="number" id="kfV" value="1"></label><label>P₀（对角）<input type="number" id="kfP" value="1" step="0.5"></label></div>
+      <div class="row"><label>观测噪声 R<input type="number" id="kfR" value="1" step="0.1"></label><label>过程噪声 q<input type="number" id="kfQ" value="0" step="0.1"></label><label>Δt<input type="number" id="kfT" value="1" step="0.1"></label></div>
+      <label>观测序列 z₁ z₂ …<input type="text" id="kfZ" value="1.5 2.1 2.9 4.2 4.8 6.1"></label>
+      <p class="err" id="kferr"></p>
+      <p class="hint">预测：x⁻ = F x，P⁻ = F P Fᵀ + Q；更新：K = P⁻Hᵀ(H P⁻ Hᵀ + R)⁻¹，x = x⁻ + K(z − H x⁻)。第一步就是视频例题：K = (2/3, 1/3)，x = (4/3, 7/6)。把 R 调大，增益变小，估计更“不信”观测。</p>
+    </div>
+    <div class="panel"><div class="tbl" id="kfout"></div><div class="svgwrap" id="kfsvg"></div></div>
+  </div>
+</section>
+
+<section id="seg" data-tab="大津 · 形态学" hidden>
+  <h2>大津阈值、腐蚀膨胀与连通域</h2>
+  <div class="bench">
+    <div class="panel">
+      <h3>大津法</h3>
+      <label>直方图 n₀ n₁ …<textarea id="otH">5 15 20 10 5 15 20 10</textarea></label>
+      <p class="err" id="oterr"></p>
+      <div id="otout"></div>
+      <p class="hint">阈值 k 把灰度分成 ≤ k 和 &gt; k 两类；σ<sub>B</sub>²(k) = ω₀ω₁(μ₀ − μ₁)²，取最大的 k（并列取第一个，和 OpenCV 一样）。曲线是各个 k 的 σ<sub>B</sub>²。</p>
+    </div>
+    <div class="panel"><div class="svgwrap" id="otsvg"></div><div class="tbl" id="ottbl"></div></div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>二值形态学（点左边的格子可以改图）</h3>
+      <div class="seg" id="mpOp"><button data-v="er" aria-pressed="true">腐蚀</button><button data-v="di" aria-pressed="false">膨胀</button><button data-v="op" aria-pressed="false">开运算</button>
+        <button data-v="cl" aria-pressed="false">闭运算</button><button data-v="bd" aria-pressed="false">边界</button></div>
+      <div class="seg" id="mpSe"><button data-v="sq" aria-pressed="true">3×3 方形</button><button data-v="cross" aria-pressed="false">十字</button></div>
+      <div class="seg" id="mpEx"><button data-v="open" aria-pressed="true">例：毛刺 + 孤立点</button><button data-v="close" aria-pressed="false">例：带洞的块</button><button data-v="clear" aria-pressed="false">清空</button></div>
+      <div id="mpstat"></div>
+      <p class="hint">开 = 先腐蚀后膨胀，去掉毛刺和孤立点；闭 = 先膨胀后腐蚀，填小洞。图外的像素：腐蚀时当作前景、膨胀时当作背景，所以贴边的物体不会被边界吃掉。右图中深色是结果，绿色是新增的，红框是被去掉的。</p>
+    </div>
+    <div class="panel"><div class="two"><div><h3>输入</h3><div class="svgwrap" id="mpA"></div></div><div><h3>结果</h3><div class="svgwrap" id="mpB"></div></div></div></div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>连通域标记：两遍扫描 + 并查集</h3>
+      <div class="seg" id="ccC"><button data-v="8" aria-pressed="true">8 连通</button><button data-v="4" aria-pressed="false">4 连通</button></div>
+      <label>二值图<textarea id="ccI">1 1 0 0 1 1
+0 1 0 0 0 1
+0 1 1 0 1 1
+0 0 0 1 0 0
+1 1 0 0 0 1</textarea></label>
+      <p class="err" id="ccerr"></p>
+      <p class="out" id="ccout"></p>
+      <p class="hint">第一遍按光栅顺序扫描：看已扫过的邻居（4 连通看上、左；8 连通再加左上、右上），没有就发新标号，有就取最小的并记下等价对；第二遍把每个标号换成并查集的根，再按出现顺序重新编号。</p>
+    </div>
+    <div class="panel"><div class="two"><div><h3>第一遍（临时标号）</h3><div class="svgwrap" id="ccA"></div></div><div><h3>合并后</h3><div class="svgwrap" id="ccB"></div></div></div></div>
+  </div>
+</section>
+
+<section id="det" data-tab="IoU · NMS · AP" hidden>
+  <h2>检测评估：IoU、NMS、P-R 曲线与 AP</h2>
+  <div class="two">
+    <div class="panel">
+      <h3>IoU</h3>
+      <div class="row"><label>框 A（x1 y1 x2 y2）<input type="text" id="ioA" value="0 0 4 4"></label><label>框 B<input type="text" id="ioB" value="2 2 6 6"></label></div>
+      <p class="err" id="ioerr"></p>
+      <div id="ioout"></div>
+    </div>
+    <div class="panel"><div class="svgwrap" id="iosvg"></div></div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>贪心 NMS</h3>
+      <label>每行 x1 y1 x2 y2 得分<textarea id="nmB">10 10 50 50 0.9
+12 12 52 48 0.8
+60 60 100 100 0.75
+14 8 48 52 0.7
+62 58 98 102 0.6</textarea></label>
+      <div class="row"><label>IoU 阈值<input type="number" id="nmT" value="0.5" step="0.05"></label></div>
+      <p class="err" id="nmerr"></p>
+      <p class="hint">按得分从高到低：留下当前最高的，删掉与它 IoU &gt; 阈值的，再从剩下的里重复。框号从 0 开始。</p>
+    </div>
+    <div class="panel"><div class="svgwrap" id="nmsvg"></div><div class="tbl" id="nmout"></div></div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>P-R 曲线与 AP（VOC）</h3>
+      <div class="row"><label>按得分排好的检测（1 = TP，0 = FP）<input type="text" id="apT" value="1 1 0 1 0 0 1 0"></label><label>真值框数<input type="number" id="apN" value="5" min="1"></label></div>
+      <p class="err" id="aperr"></p>
+      <div id="apout"></div>
+      <p class="hint">全点插值：每处的精度换成它右边的最大精度，再按查全率台阶求面积。11 点法：在 R = 0, 0.1, …, 1 处取“查全率 ≥ R 的最大精度”再平均。编程时阈值要精确等于 0.6 这样的值：np.linspace(0, 1, 11) 给出 0.6000000000000001，会漏掉查全率恰好为 0.6 的点（本例会算成 0.679）。</p>
+    </div>
+    <div class="panel"><div class="svgwrap" id="apsvg"></div><div class="tbl" id="aptbl"></div></div>
+  </div>
+  <div class="panel">
+    <h3>边框回归的编码 / 解码（框写成 cx cy w h）</h3>
+    <div class="row"><label>候选框 P<input type="text" id="bbP" value="100 100 50 80"></label><label>真值框 G<input type="text" id="bbG" value="110 96 60 100"></label></div>
+    <p class="err" id="bberr"></p>
+    <p class="out" id="bbout"></p>
+  </div>
+</section>
+
+<section id="dnet" data-tab="检测网络" hidden>
+  <h2>RoI 池化 / RoI Align、锚框、FPN、YOLO / SSD 与焦点损失</h2>
+  <div class="bench">
+    <div class="panel">
+      <h3>RoI 池化与 RoI Align</h3>
+      <label>特征图<textarea id="roF">0 1 2 3 4 5
+4 5 6 7 8 9
+8 9 10 11 12 13
+12 13 14 15 16 17
+16 17 18 19 20 21
+20 21 22 23 24 25</textarea></label>
+      <div class="row"><label>框 x1 y1 x2 y2<input type="text" id="roB" value="0 0.5 3.6 4.1"></label><label>输出 n×n<input type="number" id="roN" value="2" min="1"></label>
+        <label>spatial_scale<input type="number" id="roS" value="1" step="0.25"></label><label>每格采样点<input type="number" id="roG" value="2" min="0"></label></div>
+      <label class="row" style="color:var(--fg)"><input type="checkbox" id="roAl"> aligned = True（坐标先减 0.5）</label>
+      <p class="err" id="roerr"></p>
+      <div class="two"><div><h3>RoI 池化</h3><div class="tbl" id="roP"></div></div><div><h3>RoI Align</h3><div class="tbl" id="roA"></div></div></div>
+      <p class="hint">规则与 torchvision.ops.roi_pool / roi_align 相同。池化先把框四舍五入到整数格（第一次量化），再用 floor / ceil 分格（第二次量化），每格取最大值；Align 不取整，每格取 2×2 个双线性插值点再平均（填 0 按格子大小自适应）。图中橙色是池化的格子，绿点是 Align 的采样点。</p>
+    </div>
+    <div class="panel"><div class="svgwrap" id="rosvg"></div></div>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <h3>RPN 锚框数与 FPN 层级</h3>
+      <div class="row"><label>图像高<input type="number" id="anH" value="600"></label><label>宽<input type="number" id="anW" value="1000"></label><label>步幅<input type="number" id="anS" value="16"></label><label>每点锚框<input type="number" id="anA" value="9"></label></div>
+      <p class="out" id="anout"></p>
+      <div class="row"><label>RoI 宽<input type="number" id="fpW" value="112"></label><label>RoI 高<input type="number" id="fpH" value="112"></label><label>k₀<input type="number" id="fpK" value="4"></label></div>
+      <p class="out" id="fpout"></p>
+    </div>
+    <div class="panel">
+      <h3>YOLOv1 输出、SSD 默认框、FCOS 中心度</h3>
+      <div class="row"><label>S<input type="number" id="yoS" value="7"></label><label>B<input type="number" id="yoB" value="2"></label><label>C<input type="number" id="yoC" value="20"></label></div>
+      <p class="out" id="yoout"></p>
+      <label>SSD：每行“特征图边长 每点框数”<textarea id="ssM">38 4
+19 6
+10 6
+5 6
+3 4
+1 4</textarea></label>
+      <p class="out" id="ssout"></p>
+      <div class="row"><label>l<input type="number" id="ctL" value="2"></label><label>t<input type="number" id="ctT" value="3"></label><label>r<input type="number" id="ctR" value="6"></label><label>b<input type="number" id="ctB" value="3"></label></div>
+      <p class="out" id="ctout"></p>
+    </div>
+  </div>
+  <div class="bench">
+    <div class="panel">
+      <h3>焦点损失 FL = −α(1 − p)<sup>γ</sup> ln p</h3>
+      <div class="row"><label>p（真实类的概率）<input type="number" id="fcP" value="0.9" step="0.05" min="0.001" max="1"></label><label>α<input type="number" id="fcA" value="0.25" step="0.05"></label><label>γ<input type="number" id="fcG" value="2" step="0.5"></label></div>
+      <p class="err" id="fcerr"></p>
+      <p class="out" id="fcout"></p>
+      <p class="hint">(1 − p)<sup>γ</sup> 把容易分的样本（p 大）的损失压得很小，训练集中在难例上。右图是 α = 1 时不同 γ 的曲线。</p>
+    </div>
+    <div class="panel"><div class="svgwrap" id="fcsvg"></div></div>
+  </div>
+</section>
+
+<section id="net" data-tab="网络尺寸" hidden>
+  <h2>卷积 / 转置卷积 / 空洞卷积、U-Net、分割指标、ViT 与 InfoNCE</h2>
+  <div class="two">
+    <div class="panel">
+      <h3>卷积输出尺寸（含空洞率）</h3>
+      <div class="row"><label>n<input type="number" id="coN" value="224"></label><label>k<input type="number" id="coK" value="7"></label><label>s<input type="number" id="coS" value="2"></label>
+        <label>p<input type="number" id="coP" value="3"></label><label>空洞率 d<input type="number" id="coD" value="1"></label></div>
+      <p class="out" id="coout"></p>
+      <h3>转置卷积</h3>
+      <div class="row"><label>n<input type="number" id="tcN" value="7"></label><label>k<input type="number" id="tcK" value="4"></label><label>s<input type="number" id="tcS" value="2"></label>
+        <label>p<input type="number" id="tcP" value="1"></label><label>output_padding<input type="number" id="tcO" value="0"></label></div>
+      <p class="out" id="tcout"></p>
+      <h3>U-Net（无填充的 3×3 卷积）</h3>
+      <div class="row"><label>输入边长<input type="number" id="unN" value="572"></label><label>下采样次数<input type="number" id="unD" value="4" min="1"></label></div>
+      <p class="err" id="unerr"></p>
+      <p class="out" id="unout"></p>
+    </div>
+    <div class="panel">
+      <h3>分割指标（行 = 真值，列 = 预测）</h3>
+      <label>混淆矩阵<textarea id="smC">50 2 3
+4 30 6
+1 4 20</textarea></label>
+      <p class="err" id="smerr"></p>
+      <div class="tbl" id="smout"></div>
+      <p class="out" id="smsum"></p>
+    </div>
+  </div>
+  <div class="two">
+    <div class="panel">
+      <h3>ViT 参数量（逐项累加）</h3>
+      <div class="row"><label>图像边长<input type="number" id="vtI" value="224"></label><label>块 P<input type="number" id="vtP" value="16"></label><label>维度 D<input type="number" id="vtD" value="768"></label>
+        <label>层数<input type="number" id="vtL" value="12"></label><label>MLP 维<input type="number" id="vtM" value="3072"></label><label>类别<input type="number" id="vtC" value="1000"></label></div>
+      <p class="err" id="vterr"></p>
+      <div class="tbl" id="vtout"></div>
+    </div>
+    <div class="panel">
+      <h3>对比学习 InfoNCE</h3>
+      <div class="row"><label>余弦相似度（第一个是正样本）<input type="text" id="ncS" value="0.8 0.3 0.1 -0.2"></label><label>温度 τ<input type="number" id="ncT" value="0.1" step="0.05"></label></div>
+      <p class="err" id="ncerr"></p>
+      <div class="bars" id="ncout"></div>
+      <p class="out" id="ncloss"></p>
+      <p class="hint">L = −ln( e^(s₊/τ) / Σ e^(sᵢ/τ) )。τ 越小分布越尖，越强调难负样本。</p>
+    </div>
+  </div>
+</section>
+
+<section id="nerf" data-tab="NeRF" hidden>
+  <h2>NeRF 体渲染：沿一条光线累加</h2>
+  <div class="bench">
+    <div class="panel">
+      <div class="row"><label>每段密度 σ<input type="text" id="nrS" value="0.5 2 5"></label><label>段长 δ（一个数，或每段一个）<input type="text" id="nrD" value="0.5"></label></div>
+      <label>每段颜色（每行 r g b，0–1）<textarea id="nrC">1 0 0
+0 1 0
+0 0 1</textarea></label>
+      <p class="err" id="nrerr"></p>
+      <div id="nrsum"></div>
+      <p class="hint">αᵢ = 1 − e<sup>−σᵢδᵢ</sup>；Tᵢ = ∏<sub>j&lt;i</sub>(1 − αⱼ)，只乘前面各段、不含当前段；wᵢ = Tᵢαᵢ；C = Σ wᵢcᵢ。Σw &lt; 1 时，剩下的 1 − Σw 留给背景。</p>
+    </div>
+    <div class="panel">
+      <div class="tbl" id="nrout"></div>
+      <div class="svgwrap" id="nrsvg"></div>
+      <h3>位置编码的维数</h3>
+      <div class="row"><label>频率数 L<input type="number" id="peL" value="10" min="0"></label><label>输入维数<input type="number" id="peD" value="3" min="1"></label>
+        <label class="row" style="color:var(--fg)"><input type="checkbox" id="peI" checked> 保留原始输入</label></div>
+      <p class="out" id="peout"></p>
+    </div>
+  </div>
+</section>
+
+<section id="quiz" data-tab="自测" hidden>
+  <h2>自测题</h2>
+  <div class="quizbar"><span id="qscore" class="big"></span><button class="btn ghost" id="qreset">重做</button></div>
+  <div class="two" id="qlist"></div>
+</section>
+</div>
+
+<script>
+// core.js — JavaScript port of the video's cv.py (only what the companion page needs). Works in the browser (window.CV) and in node (module.exports).
+(function (root) {
+  "use strict";
+  const CV = {};
+  const sq = x => x * x;
+
+  // ---------------- linear algebra helpers ----------------
+  CV.matmul = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, v, k) => s + v * B[k][j], 0)));
+  CV.matvec = (A, x) => A.map(r => r.reduce((s, v, k) => s + v * x[k], 0));
+  CV.transpose = A => A[0].map((_, j) => A.map(r => r[j]));
+  CV.det3 = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+  CV.inv3 = M => {
+    const d = CV.det3(M);
+    if (Math.abs(d) < 1e-15) throw new Error("矩阵不可逆");
+    const c = (a, b, e, f) => a * f - b * e;
+    return [[c(M[1][1], M[1][2], M[2][1], M[2][2]) / d, -c(M[0][1], M[0][2], M[2][1], M[2][2]) / d, c(M[0][1], M[0][2], M[1][1], M[1][2]) / d],
+            [-c(M[1][0], M[1][2], M[2][0], M[2][2]) / d, c(M[0][0], M[0][2], M[2][0], M[2][2]) / d, -c(M[0][0], M[0][2], M[1][0], M[1][2]) / d],
+            [c(M[1][0], M[1][1], M[2][0], M[2][1]) / d, -c(M[0][0], M[0][1], M[2][0], M[2][1]) / d, c(M[0][0], M[0][1], M[1][0], M[1][1]) / d]];
+  };
+  CV.solve = (A, b) => {           // Gaussian elimination with partial pivoting
+    const n = A.length, M = A.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      if (Math.abs(M[p][c]) < 1e-12) throw new Error("方程组奇异（点共线或重复？）");
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+    }
+    return M.map((r, i) => r[n] / r[i]);
+  };
+  CV.rot = (ax, deg) => {
+    const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    if (ax === "x") return [[1, 0, 0], [0, c, -s], [0, s, c]];
+    if (ax === "y") return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
+    return [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+  };
+  CV.skew = t => [[0, -t[2], t[1]], [t[2], 0, -t[0]], [-t[1], t[0], 0]];
+
+  // ---------------- 02 camera ----------------
+  CV.project = (K, R, t, X) => {
+    const Xc = CV.matvec(R, X).map((v, i) => v + t[i]);
+    const x = CV.matvec(K, Xc);
+    return { Xc, norm: [Xc[0] / Xc[2], Xc[1] / Xc[2]], uv: [x[0] / x[2], x[1] / x[2]] };
+  };
+  CV.vanishing = (K, R, d) => { const v = CV.matvec(K, CV.matvec(R, d)); return [v[0] / v[2], v[1] / v[2]]; };
+  CV.distort = (x, y, k1, k2 = 0, p1 = 0, p2 = 0, k3 = 0) => {
+    const r2 = x * x + y * y, rad = 1 + k1 * r2 + k2 * r2 * r2 + k3 * r2 * r2 * r2;
+    return [x * rad + 2 * p1 * x * y + p2 * (r2 + 2 * x * x), y * rad + p1 * (r2 + 2 * y * y) + 2 * p2 * x * y];
+  };
+
+  // ---------------- 04 colour / interpolation ----------------
+  CV.gray = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+  CV.hsv = (r, g, b) => {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let h = 0;
+    if (mx !== mn) { if (mx === r) h = 60 * (g - b) / (mx - mn); else if (mx === g) h = 120 + 60 * (b - r) / (mx - mn); else h = 240 + 60 * (r - g) / (mx - mn); }
+    h = ((h % 360) + 360) % 360;
+    return { h, s: mx === 0 ? 0 : (mx - mn) / mx, v: mx };
+  };
+  CV.bilinear = (f, x, y) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(x0 + 1, f[0].length - 1), y1 = Math.min(y0 + 1, f.length - 1), a = x - x0, b = y - y0;
+    return (1 - a) * (1 - b) * f[y0][x0] + a * (1 - b) * f[y0][x1] + (1 - a) * b * f[y1][x0] + a * b * f[y1][x1];
+  };
+
+  // ---------------- 05 histogram ----------------
+  CV.heGonzalez = n => {
+    const L = n.length, tot = n.reduce((a, b) => a + b, 0);
+    let c = 0;
+    return n.map(v => { c += v; const raw = (L - 1) * c / tot; return { cum: c, cdf: c / tot, raw, s: Math.floor(raw + 0.5) }; });
+  };
+  CV.heOpenCVLut = h => {          // cv2.equalizeHist (first non-empty bin -> 0, float32 scale, round half to even)
+    const lut = new Array(256).fill(0), total = h.reduce((a, b) => a + b, 0);
+    let i = h.findIndex(v => v > 0);
+    if (h[i] === total) return lut.fill(i);
+    const scale = Math.fround(255 / (total - h[i]));
+    let s = 0;
+    for (let k = i + 1; k < 256; k++) { s += h[k]; const v = Math.fround(Math.fround(s) * scale); let r = Math.round(v); if (Math.abs(v - Math.trunc(v)) === 0.5 && r % 2) r -= 1; lut[k] = Math.min(255, r); }
+    return lut;
+  };
+
+  // ---------------- 06 filtering ----------------
+  CV.pad = (I, ph, pw, mode) => {
+    const H = I.length, W = I[0].length;
+    const idx = (i, n) => {
+      if (i >= 0 && i < n) return i;
+      if (mode === "replicate") return Math.min(Math.max(i, 0), n - 1);
+      if (mode === "reflect101") { if (n === 1) return 0; while (i < 0 || i >= n) i = i < 0 ? -i : 2 * (n - 1) - i; return i; }
+      if (mode === "reflect") { while (i < 0 || i >= n) i = i < 0 ? -i - 1 : 2 * n - 1 - i; return i; }
+      return -1;
+    };
+    const out = [];
+    for (let r = -ph; r < H + ph; r++) { const row = []; for (let c = -pw; c < W + pw; c++) { const a = idx(r, H), b = idx(c, W); row.push(a < 0 || b < 0 ? 0 : I[a][b]); } out.push(row); }
+    return out;
+  };
+  CV.correlate = (I, K, mode = "reflect101") => {
+    const kh = K.length, kw = K[0].length, P = CV.pad(I, kh >> 1, kw >> 1, mode), H = I.length, W = I[0].length;
+    return Array.from({ length: H }, (_, r) => Array.from({ length: W }, (_, c) => { let s = 0; for (let a = 0; a < kh; a++) for (let b = 0; b < kw; b++) s += K[a][b] * P[r + a][c + b]; return s; }));
+  };
+  CV.convolve = (I, K, mode) => CV.correlate(I, K.slice().reverse().map(r => r.slice().reverse()), mode);
+  CV.gauss1d = (k, s) => { const g = Array.from({ length: k }, (_, i) => Math.exp(-sq(i - (k - 1) / 2) / (2 * s * s))); const t = g.reduce((a, b) => a + b, 0); return g.map(v => v / t); };
+  CV.gauss2d = (k, s) => { const g = CV.gauss1d(k, s); return g.map(a => g.map(b => a * b)); };
+  CV.median = (I, k = 3) => {
+    const P = CV.pad(I, k >> 1, k >> 1, "replicate"), H = I.length, W = I[0].length;
+    return Array.from({ length: H }, (_, r) => Array.from({ length: W }, (_, c) => { const v = []; for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) v.push(P[r + a][c + b]); v.sort((x, y) => x - y); return v[(v.length - 1) >> 1]; }));
+  };
+  CV.KERNELS = { sobelX: [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], sobelY: [[-1, -2, -1], [0, 0, 0], [1, 2, 1]], prewittX: [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]],
+    prewittY: [[-1, -1, -1], [0, 0, 0], [1, 1, 1]], laplace4: [[0, 1, 0], [1, -4, 1], [0, 1, 0]], laplace8: [[1, 1, 1], [1, -8, 1], [1, 1, 1]] };
+  CV.sobelPatch = P => { let gx = 0, gy = 0; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { gx += CV.KERNELS.sobelX[a][b] * P[a][b]; gy += CV.KERNELS.sobelY[a][b] * P[a][b]; } return { gx, gy, mag: Math.hypot(gx, gy), l1: Math.abs(gx) + Math.abs(gy), ang: Math.atan2(gy, gx) * 180 / Math.PI }; };
+
+  // ---------------- 09 Canny / Hough (image versions for the canvas lab) ----------------
+  CV.canny = (I, low, high, L2 = false) => {     // same rules as cv.py's OpenCV re-implementation
+    const H = I.length, W = I[0].length;
+    const dx = CV.correlate(I, CV.KERNELS.sobelX, "replicate"), dy = CV.correlate(I, CV.KERNELS.sobelY, "replicate");
+    if (L2) { low = Math.trunc(low) ** 2; high = Math.trunc(high) ** 2; } else { low = Math.floor(low); high = Math.floor(high); }
+    const M = Array.from({ length: H + 2 }, () => new Float64Array(W + 2));
+    for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) { const a = Math.round(dx[i][j]), b = Math.round(dy[i][j]); M[i + 1][j + 1] = L2 ? a * a + b * b : Math.abs(a) + Math.abs(b); }
+    const SHIFT = 15, TG22 = Math.trunc(0.4142135623730950488016887242097 * (1 << SHIFT) + 0.5);
+    const st = Array.from({ length: H }, () => new Int8Array(W).fill(1));
+    for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) {
+      const m = M[i + 1][j + 1]; if (m <= low) continue;
+      const xs = Math.round(dx[i][j]), ys = Math.round(dy[i][j]), x = Math.abs(xs), y = Math.abs(ys) * (1 << SHIFT), tg22x = x * TG22;
+      let keep;
+      if (y < tg22x) keep = m > M[i + 1][j] && m >= M[i + 1][j + 2];
+      else { const tg67x = tg22x + x * (1 << (SHIFT + 1)); if (y > tg67x) keep = m > M[i][j + 1] && m >= M[i + 2][j + 1];
+        else { const s = (xs < 0) !== (ys < 0) ? -1 : 1; keep = m > M[i][j + 1 - s] && m > M[i + 2][j + 1 + s]; } }
+      if (keep) st[i][j] = m > high ? 2 : 0;
+    }
+    const out = Array.from({ length: H }, () => new Uint8Array(W)), stack = [];
+    for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) if (st[i][j] === 2) { out[i][j] = 255; stack.push([i, j]); }
+    while (stack.length) { const [i, j] = stack.pop(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const p = i + a, q = j + b;
+      if (p >= 0 && p < H && q >= 0 && q < W && st[p][q] === 0 && !out[p][q]) { out[p][q] = 255; stack.push([p, q]); } } }
+    return out;
+  };
+  CV.houghCurve = (x, y, thDeg) => x * Math.cos(thDeg * Math.PI / 180) + y * Math.sin(thDeg * Math.PI / 180);
+  CV.houghVote = (pts, rhoStep = 0.05, thStep = 1) => {
+    const acc = new Map();
+    let best = { votes: 0 };
+    for (let t = 0; t < 180; t += thStep) for (const [x, y] of pts) {
+      const r = Math.round(CV.houghCurve(x, y, t) / rhoStep), key = t + "," + r, v = (acc.get(key) || 0) + 1;
+      acc.set(key, v); if (v > best.votes) best = { votes: v, theta: t, rho: r * rhoStep };
+    }
+    return best;
+  };
+
+  // ---------------- 10 Harris ----------------
+  CV.harrisR = (M, k = 0.04) => (M[0][0] * M[1][1] - M[0][1] * M[1][0]) - k * sq(M[0][0] + M[1][1]);
+  CV.harrisM = g => { let a = 0, b = 0, c = 0; for (const [ix, iy] of g) { a += ix * ix; b += ix * iy; c += iy * iy; } return [[a, b], [b, c]]; };
+  CV.eig2 = M => { const tr = M[0][0] + M[1][1], d = M[0][0] * M[1][1] - M[0][1] * M[1][0], disc = Math.sqrt(Math.max(tr * tr / 4 - d, 0)); return [tr / 2 + disc, tr / 2 - disc]; };
+  CV.cornerHarris = (I, block = 3, k = 0.04) => {       // like cv2.cornerHarris(ksize = 3) on 0..255 data
+    const sc = 1 / (4 * block * 255), gx = CV.correlate(I, CV.KERNELS.sobelX), gy = CV.correlate(I, CV.KERNELS.sobelY);
+    const H = I.length, W = I[0].length, f = (fn) => Array.from({ length: H }, (_, r) => Array.from({ length: W }, (_, c) => fn(gx[r][c] * sc, gy[r][c] * sc)));
+    const ones = Array.from({ length: block }, () => new Array(block).fill(1));
+    const A = CV.correlate(f((x, y) => x * x), ones), B = CV.correlate(f((x, y) => x * y), ones), C = CV.correlate(f((x, y) => y * y), ones);
+    return A.map((r, i) => r.map((a, j) => a * C[i][j] - B[i][j] * B[i][j] - k * sq(a + C[i][j])));
+  };
+
+  // ---------------- 11-13 SIFT / RANSAC / homography ----------------
+  CV.siftParams = (s = 3, r = 10) => ({ k: 2 ** (1 / s), gauss: s + 3, dog: s + 2, neighbours: 26, desc: 128, edge: sq(r + 1) / r });
+  CV.ransacIters = (p, w, s) => Math.ceil(Math.log(1 - p) / Math.log(1 - w ** s));
+  const normT = P => {                         // Hartley normalisation: centroid -> origin, mean distance -> sqrt(2)
+    const cx = P.reduce((s, p) => s + p[0], 0) / P.length, cy = P.reduce((s, p) => s + p[1], 0) / P.length;
+    const d = P.reduce((s, p) => s + Math.hypot(p[0] - cx, p[1] - cy), 0) / P.length, s = d > 0 ? Math.SQRT2 / d : 1;
+    return [[s, 0, -s * cx], [0, s, -s * cy], [0, 0, 1]];
+  };
+  CV.homography = (src, dst) => {              // normalised points, h33 = 1, least squares (exact for 4 pairs), then de-normalise
+    if (src.length < 4) throw new Error("单应至少要 4 对点");
+    const T1 = normT(src), T2 = normT(dst), tr = (T, [x, y]) => [T[0][0] * x + T[0][2], T[1][1] * y + T[1][2]];
+    const A = [], b = [];
+    src.forEach((p, i) => { const [x, y] = tr(T1, p), [u, v] = tr(T2, dst[i]); A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); });
+    const h = A.length === 8 ? CV.solve(A, b) : CV.solve(CV.matmul(CV.transpose(A), A), CV.matvec(CV.transpose(A), b));
+    const H = CV.matmul(CV.matmul(CV.inv3(T2), [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], 1]]), T1);
+    return H.map(r => r.map(v => v / H[2][2]));
+  };
+  CV.applyH = (H, [x, y]) => { const q = CV.matvec(H, [x, y, 1]); return { hom: q, xy: [q[0] / q[2], q[1] / q[2]] }; };
+  CV.DOF = [["平移", 2, 1, "长度、角度、方向"], ["欧氏（刚体）", 3, 2, "长度、角度"], ["相似", 4, 2, "角度、长度比"], ["仿射", 6, 3, "平行、同方向长度比"], ["射影（单应）", 8, 4, "直线、交比"]];
+
+  // ---------------- 14-16 epipolar / stereo / triangulation ----------------
+  CV.essential = (R, t) => CV.matmul(CV.skew(t), R);
+  CV.fundamental = (K1, K2, R, t) => CV.matmul(CV.matmul(CV.transpose(CV.inv3(K2)), CV.essential(R, t)), CV.inv3(K1));
+  CV.epiline = (F, [x, y]) => { const l = CV.matvec(F, [x, y, 1]); const n = Math.hypot(l[0], l[1]) || 1; return l.map(v => v / n); };
+  CV.depth = (f, B, d) => f * B / d;
+  CV.depthRes = (f, B, Z, dd = 1) => Z * Z * dd / (f * B);
+  CV.triangulateRectified = (f, cx, cy, B, xl, xr, y) => { const d = xl - xr, Z = f * B / d; return [(xl - cx) * Z / f, (y - cy) * Z / f, Z]; };
+
+  // ---------------- 17-18 flow / tracking ----------------
+  CV.lk = (Ixx, Ixy, Iyy, Ixt, Iyt) => { const d = Ixx * Iyy - Ixy * Ixy; if (Math.abs(d) < 1e-12) throw new Error("矩阵奇异：孔径问题（只有一个方向的梯度）"); return [(-Ixt * Iyy + Iyt * Ixy) / d, (-Iyt * Ixx + Ixt * Ixy) / d, d]; };
+  CV.kalman1 = (x, P, z, R = 1, q = 0, dt = 1) => {
+    const F = [[1, dt], [0, 1]], Q = [[q * dt ** 4 / 4, q * dt ** 3 / 2], [q * dt ** 3 / 2, q * dt * dt]];
+    const xp = CV.matvec(F, x), Pp = CV.matmul(CV.matmul(F, P), CV.transpose(F)).map((r, i) => r.map((v, j) => v + Q[i][j]));
+    const S = Pp[0][0] + R, K = [Pp[0][0] / S, Pp[1][0] / S], y = z - xp[0];
+    const xn = [xp[0] + K[0] * y, xp[1] + K[1] * y];
+    const Pn = [[(1 - K[0]) * Pp[0][0], (1 - K[0]) * Pp[0][1]], [Pp[1][0] - K[1] * Pp[0][0], Pp[1][1] - K[1] * Pp[0][1]]];
+    return { xp, Pp, S, K, y, x: xn, P: Pn };
+  };
+  CV.hungarian = C => {                        // Kuhn–Munkres with potentials, rows <= cols
+    const n = C.length, m = C[0].length;
+    if (n > m) throw new Error("行数（轨迹）不能多于列数（检测）");
+    const u = new Array(n + 1).fill(0), v = new Array(m + 1).fill(0), p = new Array(m + 1).fill(0), way = new Array(m + 1).fill(0);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i; let j0 = 0; const minv = new Array(m + 1).fill(Infinity), used = new Array(m + 1).fill(false);
+      do { used[j0] = true; const i0 = p[j0]; let delta = Infinity, j1 = 0;
+        for (let j = 1; j <= m; j++) if (!used[j]) { const cur = C[i0 - 1][j - 1] - u[i0] - v[j]; if (cur < minv[j]) { minv[j] = cur; way[j] = j0; } if (minv[j] < delta) { delta = minv[j]; j1 = j; } }
+        for (let j = 0; j <= m; j++) if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta;
+        j0 = j1; } while (p[j0] !== 0);
+      do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+    }
+    const col = new Array(n);
+    for (let j = 1; j <= m; j++) if (p[j]) col[p[j] - 1] = j - 1;
+    return { col, cost: col.reduce((s, c, i) => s + C[i][c], 0) };
+  };
+  CV.ncc = (a, b) => { const ma = a.reduce((s, v) => s + v, 0) / a.length, mb = b.reduce((s, v) => s + v, 0) / b.length; let n = 0, da = 0, db = 0;
+    a.forEach((v, i) => { n += (v - ma) * (b[i] - mb); da += sq(v - ma); db += sq(b[i] - mb); }); return n / Math.sqrt(da * db); };
+
+  // ---------------- 19-20 segmentation / morphology ----------------
+  CV.otsu = h => {
+    const tot = h.reduce((a, b) => a + b, 0), p = h.map(v => v / tot), L = h.length;
+    let om = 0, mu = 0; const muT = p.reduce((s, v, i) => s + i * v, 0), sb = [];
+    for (let k = 0; k < L; k++) { om += p[k]; mu += k * p[k]; sb.push(om <= 0 || om >= 1 - 1e-12 ? 0 : sq(muT * om - mu) / (om * (1 - om))); }
+    let best = 0; sb.forEach((v, i) => { if (v > sb[best]) best = i; });
+    return { k: best, sb };
+  };
+  CV.otsuDetail = (h, k) => { const tot = h.reduce((a, b) => a + b, 0); let w0 = 0, s0 = 0, w1 = 0, s1 = 0;
+    h.forEach((v, i) => { if (i <= k) { w0 += v; s0 += i * v; } else { w1 += v; s1 += i * v; } });
+    const m0 = s0 / w0, m1 = s1 / w1; return { w0: w0 / tot, w1: w1 / tot, m0, m1, sb: w0 / tot * w1 / tot * sq(m0 - m1) }; };
+  const se3 = [[1, 1, 1], [1, 1, 1], [1, 1, 1]];
+  CV.erode = (A, S = se3) => { const H = A.length, W = A[0].length, kh = S.length, kw = S[0].length;
+    return A.map((r, i) => r.map((_, j) => { for (let a = 0; a < kh; a++) for (let b = 0; b < kw; b++) if (S[a][b]) { const p = i + a - (kh >> 1), q = j + b - (kw >> 1);
+      if (p >= 0 && p < H && q >= 0 && q < W && !A[p][q]) return 0; } return 1; })); };
+  CV.dilate = (A, S = se3) => { const H = A.length, W = A[0].length, kh = S.length, kw = S[0].length;
+    return A.map((r, i) => r.map((_, j) => { for (let a = 0; a < kh; a++) for (let b = 0; b < kw; b++) if (S[a][b]) { const p = i + a - (kh >> 1), q = j + b - (kw >> 1);
+      if (p >= 0 && p < H && q >= 0 && q < W && A[p][q]) return 1; } return 0; })); };
+  CV.opening = (A, S) => CV.dilate(CV.erode(A, S), S);
+  CV.closing = (A, S) => CV.erode(CV.dilate(A, S), S);
+  CV.boundary = (A, S) => { const E = CV.erode(A, S); return A.map((r, i) => r.map((v, j) => v && !E[i][j] ? 1 : 0)); };
+  CV.ccl = (A, conn = 8) => {                  // two-pass + union–find, labels in raster order
+    const H = A.length, W = A[0].length, lab = A.map(r => r.map(() => 0)), parent = [0], eq = [];
+    const find = a => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+    const nb = [[-1, 0], [0, -1]].concat(conn === 8 ? [[-1, -1], [-1, 1]] : []);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!A[y][x]) continue;
+      const ls = nb.map(([dy, dx]) => (y + dy >= 0 && x + dx >= 0 && x + dx < W) ? lab[y + dy][x + dx] : 0).filter(Boolean);
+      if (!ls.length) { parent.push(parent.length); lab[y][x] = parent.length - 1; }
+      else { const m = Math.min(...ls.map(find)); lab[y][x] = m; for (const l of ls) { const ra = find(l); if (ra !== m) { eq.push([l, m]); parent[Math.max(ra, m)] = Math.min(ra, m); } } }
+    }
+    const first = lab.map(r => r.slice()), roots = new Map();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (lab[y][x]) { const r = find(lab[y][x]); if (!roots.has(r)) roots.set(r, roots.size + 1); lab[y][x] = roots.get(r); }
+    return { labels: lab, n: roots.size, first, eq };
+  };
+
+  // ---------------- 21 classic recognition ----------------
+  CV.integral = I => { const H = I.length, W = I[0].length, S = Array.from({ length: H + 1 }, () => new Array(W + 1).fill(0));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) S[y + 1][x + 1] = I[y][x] + S[y][x + 1] + S[y + 1][x] - S[y][x]; return S; };
+  CV.rectSum = (S, x, y, w, h) => S[y + h][x + w] - S[y][x + w] - S[y + h][x] + S[y][x];
+  CV.HAAR = [["二矩形（左右）", 2, 1], ["二矩形（上下）", 1, 2], ["三矩形（左中右）", 3, 1], ["三矩形（上中下）", 1, 3], ["四矩形", 2, 2]];
+  CV.haarCount = (W = 24, H = 24) => CV.HAAR.map(([nm, bw, bh]) => { let n = 0; for (let w = bw; w <= W; w += bw) for (let h = bh; h <= H; h += bh) n += (W - w + 1) * (H - h + 1); return [nm, n]; });
+  CV.cascade = (n, d, f) => [d ** n, f ** n];
+  CV.hogVote = (mag, ang, nb = 9) => { const w = 180 / nb, c = (ang - w / 2) / w, lo = ((Math.floor(c) % nb) + nb) % nb, hi = (lo + 1) % nb, a = c - Math.floor(c), out = new Array(nb).fill(0);
+    out[lo] += mag * (1 - a); out[hi] += mag * a; return out; };
+  CV.hogDim = (W = 64, H = 128, cell = 8, block = 2, stride = 8, nb = 9) => { const bx = Math.floor((W - block * cell) / stride) + 1, by = Math.floor((H - block * cell) / stride) + 1;
+    return { bx, by, dim: bx * by * block * block * nb }; };
+
+  // ---------------- 23-25 detection ----------------
+  CV.iou = (a, b) => { const ix = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])), iy = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), inter = ix * iy;
+    const u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter; return { inter, union: u, iou: u > 0 ? inter / u : 0 }; };
+  CV.nms = (boxes, scores, thr) => {
+    let order = scores.map((s, i) => i).sort((a, b) => scores[b] - scores[a] || a - b);
+    const keep = [], steps = [];
+    while (order.length) { const i = order.shift(); keep.push(i); const drop = order.filter(j => CV.iou(boxes[i], boxes[j]).iou > thr);
+      steps.push({ keep: i, drop, rest: order.slice(), ious: order.map(j => CV.iou(boxes[i], boxes[j]).iou) }); order = order.filter(j => !drop.includes(j)); }
+    return { keep, steps };
+  };
+  CV.prCurve = (tp, ngt) => { let c = 0, f = 0; return tp.map(t => { if (t) c++; else f++; return { tp: c, fp: f, p: c / (c + f), r: c / ngt }; }); };
+  CV.apVOC = (tp, ngt, eleven = false) => {
+    const pr = CV.prCurve(tp, ngt), R = pr.map(x => x.r), P = pr.map(x => x.p);
+    if (eleven) { let s = 0; for (let k = 0; k <= 10; k++) { const t = k / 10; let mx = 0; R.forEach((r, i) => { if (r >= t - 1e-12) mx = Math.max(mx, P[i]); }); s += mx; } return s / 11; }
+    const mrec = [0, ...R, 1], mpre = [0, ...P, 0];
+    for (let i = mpre.length - 2; i >= 0; i--) mpre[i] = Math.max(mpre[i], mpre[i + 1]);
+    let ap = 0; for (let i = 1; i < mrec.length; i++) if (mrec[i] !== mrec[i - 1]) ap += (mrec[i] - mrec[i - 1]) * mpre[i];
+    return ap;
+  };
+  CV.bboxEncode = (p, g) => [(g[0] - p[0]) / p[2], (g[1] - p[1]) / p[3], Math.log(g[2] / p[2]), Math.log(g[3] / p[3])];
+  CV.bboxDecode = (p, t) => [p[0] + p[2] * t[0], p[1] + p[3] * t[1], p[2] * Math.exp(t[2]), p[3] * Math.exp(t[3])];
+  CV.anchors = (h, w, stride, a) => { const fh = Math.ceil(h / stride), fw = Math.ceil(w / stride); return { fh, fw, n: fh * fw * a }; };
+  const cround = v => v >= 0 ? Math.floor(v + 0.5) : -Math.floor(-v + 0.5);
+  CV.roiPool = (F, box, out, scale = 1) => {
+    const H = F.length, W = F[0].length, [x1, y1, x2, y2] = box.map(v => cround(v * scale));
+    const rw = Math.max(x2 - x1 + 1, 1), rh = Math.max(y2 - y1 + 1, 1), bw = rw / out, bh = rh / out, res = [], bins = [];
+    for (let ph = 0; ph < out; ph++) { const row = []; for (let pw = 0; pw < out; pw++) {
+      const hs = Math.min(Math.max(Math.floor(ph * bh) + y1, 0), H), he = Math.min(Math.max(Math.ceil((ph + 1) * bh) + y1, 0), H);
+      const ws = Math.min(Math.max(Math.floor(pw * bw) + x1, 0), W), we = Math.min(Math.max(Math.ceil((pw + 1) * bw) + x1, 0), W);
+      let m = -Infinity; for (let i = hs; i < he; i++) for (let j = ws; j < we; j++) m = Math.max(m, F[i][j]);
+      row.push(he > hs && we > ws ? m : 0); bins.push([hs, he, ws, we]); } res.push(row); }
+    return { res, bins };
+  };
+  const bilTV = (F, y, x) => { const H = F.length, W = F[0].length; if (y < -1 || y > H || x < -1 || x > W) return 0; y = Math.max(y, 0); x = Math.max(x, 0);
+    let yl = Math.trunc(y), xl = Math.trunc(x), yh, xh; if (yl >= H - 1) { yh = yl = H - 1; y = yl; } else yh = yl + 1; if (xl >= W - 1) { xh = xl = W - 1; x = xl; } else xh = xl + 1;
+    const ly = y - yl, lx = x - xl, hy = 1 - ly, hx = 1 - lx; return hy * hx * F[yl][xl] + hy * lx * F[yl][xh] + ly * hx * F[yh][xl] + ly * lx * F[yh][xh]; };
+  CV.roiAlign = (F, box, out, scale = 1, sampling = 2, aligned = false) => {
+    const off = aligned ? 0.5 : 0, [x1, y1, x2, y2] = box.map(v => v * scale - off);
+    let rw = x2 - x1, rh = y2 - y1; if (!aligned) { rw = Math.max(rw, 1); rh = Math.max(rh, 1); }
+    const bw = rw / out, bh = rh / out, gh = sampling > 0 ? sampling : Math.ceil(rh / out), gw = sampling > 0 ? sampling : Math.ceil(rw / out), res = [], pts = [];
+    for (let ph = 0; ph < out; ph++) { const row = []; for (let pw = 0; pw < out; pw++) { let acc = 0;
+      for (let iy = 0; iy < gh; iy++) { const yy = y1 + ph * bh + (iy + 0.5) * bh / gh; for (let ix = 0; ix < gw; ix++) { const xx = x1 + pw * bw + (ix + 0.5) * bw / gw; acc += bilTV(F, yy, xx); pts.push([xx, yy]); } }
+      row.push(acc / (gh * gw)); } res.push(row); }
+    return { res, pts };
+  };
+  CV.fpnLevel = (w, h, k0 = 4, c = 224) => Math.floor(k0 + Math.log2(Math.sqrt(w * h) / c));
+  CV.yolo1 = (S, B, C) => S * S * (B * 5 + C);
+  CV.ssdBoxes = maps => maps.reduce((s, [f, a]) => s + f * f * a, 0);
+  CV.focal = (p, alpha = 0.25, gamma = 2) => { const ce = -Math.log(p); return { ce, factor: (1 - p) ** gamma, fl: alpha * (1 - p) ** gamma * ce }; };
+  CV.centerness = (l, t, r, b) => Math.sqrt(Math.min(l, r) / Math.max(l, r) * Math.min(t, b) / Math.max(t, b));
+
+  // ---------------- 22, 26, 27 network sizes ----------------
+  CV.convOut = (n, k, s = 1, p = 0, d = 1) => Math.floor((n + 2 * p - d * (k - 1) - 1) / s) + 1;
+  CV.tconvOut = (n, k, s, p, op = 0) => (n - 1) * s - 2 * p + k + op;
+  CV.dilatedK = (k, d) => k + (k - 1) * (d - 1);
+  CV.convParams = (k, cin, cout, bias = true) => k * k * cin * cout + (bias ? cout : 0);
+  CV.unetSizes = (n = 572, depth = 4) => { const seq = [n]; for (let i = 0; i < depth; i++) { n -= 4; seq.push(n); n = Math.floor(n / 2); seq.push(n); } n -= 4; seq.push(n);
+    for (let i = 0; i < depth; i++) { n = n * 2 - 4; seq.push(n); } return { seq, out: n }; };
+  CV.segMetrics = cm => { const k = cm.length, tp = cm.map((r, i) => r[i]), rows = cm.map(r => r.reduce((a, b) => a + b, 0)), cols = cm[0].map((_, j) => cm.reduce((s, r) => s + r[j], 0));
+    const iou = tp.map((t, i) => t / (rows[i] + cols[i] - t)), dice = tp.map((t, i) => 2 * t / (rows[i] + cols[i])), total = rows.reduce((a, b) => a + b, 0);
+    return { iou, dice, miou: iou.reduce((a, b) => a + b, 0) / k, pa: tp.reduce((a, b) => a + b, 0) / total }; };
+  CV.vitParams = (img = 224, patch = 16, d = 768, depth = 12, mlp = 3072, ncls = 1000, ch = 3) => {
+    const n = (img / patch) ** 2, embed = d * patch * patch * ch + d, clsPos = d + (n + 1) * d, ln = 2 * d, attn = 4 * d * d + 4 * d, ffn = d * mlp + mlp + mlp * d + d;
+    const block = 2 * ln + attn + ffn; return { patches: n, tokens: n + 1, embed, clsPos, attn, ffn, block, head: d * ncls + ncls, total: embed + clsPos + depth * block + ln + d * ncls + ncls };
+  };
+  CV.infoNCE = (sims, tau) => { const z = sims.map(s => s / tau), m = Math.max(...z), e = z.map(v => Math.exp(v - m)), t = e.reduce((a, b) => a + b, 0), p = e.map(v => v / t);
+    return { p, loss: -Math.log(p[0]) }; };
+
+  // ---------------- 28 NeRF ----------------
+  CV.volumeRender = (sigma, delta, colors) => {
+    const dl = Array.isArray(delta) ? delta : sigma.map(() => delta);
+    const alpha = sigma.map((s, i) => 1 - Math.exp(-s * dl[i])), T = [], w = [];
+    let t = 1; alpha.forEach((a, i) => { T.push(t); w.push(t * a); t *= 1 - a; });
+    const C = [0, 1, 2].map(c => w.reduce((s, wi, i) => s + wi * colors[i][c], 0));
+    return { alpha, T, w, C, acc: w.reduce((a, b) => a + b, 0) };
+  };
+  CV.peDims = (L, d = 3, inc = true) => d * 2 * L + (inc ? d : 0);
+
+  if (typeof module !== "undefined" && module.exports) module.exports = CV; else root.CV = CV;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+<script>
+const DATA = {"cheat": [{"n": 2, "title": "针孔相机与齐次坐标", "kd": "透视投影要除以深度；齐次坐标差一个比例因子；P = K[R | t] 有 11 个自由度，K 有 5 个；消失点等于 K·R·d", "err": "忘了先做外参变换，或者在除以 Z 之前就加上了主点", "tip": "K：f = 800，主点 (320, 240)；t = (0, 0, 2)，X = (1, 0.5, 2) → 像素 (520, 340)；方向 (1, 0, 1) 的消失点 (1120, 240)"}, {"n": 3, "title": "镜头畸变与相机标定", "kd": "径向畸变公式，桶形和枕形怎么判断；张正友法用平面棋盘，每张图一个单应、提供 2 个约束，至少 3 张图，无倾斜时 2 张；最后用 LM 最小化重投影误差", "err": "标定求出的内参和畸变是共用的，每张图的外参各不相同", "tip": "每张棋盘图一个单应，给 2 个约束；K 有 5 个未知数 → 至少 3 张（无倾斜时 4 个未知数 → 2 张）"}, {"n": 4, "title": "数字图像、颜色与插值", "kd": "存储量 = 宽 × 高 × 通道数 × 每通道字节；灰度公式的三个系数；HSV 的计算；双线性插值先横后竖、权重和为 1", "err": "数组先行后列，坐标 (x, y) 对应的是第 y 行、第 x 列", "tip": "RGB (200, 100, 50)：灰度 124，OpenCV 8 位 HSV = (10, 191, 200)；f(0.3, 0.6) 双线性 = 25；1920×1080×3 = 6220800 字节"}, {"n": 5, "title": "灰度变换与直方图均衡化", "kd": "均衡化公式，要会列表计算；均衡化之后灰度级只会合并、不会增加，直方图一般不完全平坦", "err": "忘记乘 L − 1，或者把累计概率写成了单级概率", "tip": "Gonzalez 例 3.5（64×64，L = 8）：s = 1, 3, 5, 6, 6, 7, 7, 7"}, {"n": 6, "title": "空间滤波：均值、高斯、中值、双边", "kd": "卷积和相关差一次翻转；高斯核可分离；中值滤波去椒盐、是非线性的；双边滤波能保边", "err": "中值滤波不能写成卷积；均值滤波的窗口越大越模糊，不是越清楚", "tip": "3×3 邻域含 255 与 0：均值 38（被拉偏），中值 12"}, {"n": 7, "title": "频域、采样混叠与图像金字塔", "kd": "卷积定理；理想低通有振铃、高斯低通没有；采样频率要大于两倍最高频率，降采样之前先低通；高斯金字塔存储量 4/3 倍，拉普拉斯金字塔可以精确重建", "err": "", "tip": "高斯金字塔总存储 1 + 1/4 + 1/16 + … = 4/3 倍"}, {"n": 8, "title": "边缘检测：梯度算子与 LoG", "kd": "Sobel 的两个核要会写，Gx、Gy、幅值和方向要会算；一阶导数看极值，二阶导数看过零点；LoG 等于先高斯后拉普拉斯，DoG 近似 LoG", "err": "梯度方向垂直于边缘；Gx 大说明是竖直的边缘", "tip": "Sobel 例：Gx = 320，Gy = 80，|∇I| ≈ 329.8，方向 ≈ 14.0°"}, {"n": 9, "title": "Canny 与霍夫变换", "kd": "Canny 四步——高斯平滑、求梯度、非极大值抑制、双阈值滞后连接；霍夫变换 ρ = x·cos θ + y·sin θ，点变曲线、共线变共点、投票找峰值", "err": "非极大值抑制是沿梯度方向比较，不是沿边缘方向", "tip": "(1, 3)、(2, 2)、(3, 1) 三点共线 → θ = 45°，ρ = 2√2 ≈ 2.83"}, {"n": 10, "title": "Harris 角点", "kd": "M 的组成、R = det − k·tr²、用特征值判断平坦、边缘和角点；Harris 旋转不变，但不具有尺度不变性", "err": "R 为负是边缘，不是角点；k 取得越大，检测到的角点越少", "tip": "k = 0.04：λ = (20, 18) → R = 302.24（角点）；λ = (30, 1) → R = −8.44（边缘）；λ = (1.5, 1) → R = 1.25（平坦）"}, {"n": 11, "title": "尺度空间与 SIFT", "kd": "DoG 近似 LoG；每组 s + 3 张高斯图、s + 2 张 DoG；和 26 个邻居比较；边缘阈值 (r + 1)² ÷ r；主方向 36 个桶；描述子 4 × 4 × 8 = 128 维", "err": "SIFT 的旋转不变来自主方向，尺度不变来自尺度空间", "tip": "s = 3：k = 2^(1/3) ≈ 1.26，每组 6 张高斯、5 张 DoG；r = 10 → 边缘阈值 12.1"}, {"n": 12, "title": "特征匹配与 RANSAC", "kd": "比率测试；RANSAC 四步；迭代次数 N = log(1 − p) ÷ log(1 − w 的 s 次方) 要会算，结果向上取整", "err": "s 是最小样本数，直线 2、单应 4、八点法 8，不是总点数；内点比例越低，次数涨得越快", "tip": "p = 0.99：w = 0.5 时 s = 2/4/8 → 17、72、1177 次；w = 0.8 时 s = 4/8 → 9、26 次"}, {"n": 13, "title": "几何变换、单应与图像拼接", "kd": "变换的层次和自由度，2、3、4、6、8，以及最少需要几对点；单应的适用条件，是平面场景或者纯旋转；DLT 每对点 2 个方程、要先归一化；反向映射加插值", "err": "齐次坐标算完要除以第三个分量", "tip": "单位正方形 → (0,0)(4,0)(3,2)(1,2)：H = [4 2 0; 0 4 0; 0 1 1]；H = [1 0.2 3; 0.1 1 2; 0.001 0.002 1] 把 (100, 50) 映到 (94.17, 51.67)"}, {"n": 14, "title": "对极几何：本质矩阵与基础矩阵", "kd": "极线、极点、对极平面的定义；约束 x′ 的转置乘 F 乘 x 等于 0；E = [t]× R，5 个自由度；F 秩为 2，7 个自由度；八点法要归一化、强制秩 2", "err": "F 用像素坐标，E 用归一化坐标；单应把点映射成点，F 把点映射成线", "tip": "R = I，t = (−1, 0, 0)：E = [t]×，x = (2, 3) 的极线是 y = 3（水平）"}, {"n": 15, "title": "双目立体视觉", "kd": "Z = f·B ÷ d 会算，前提是图像已校正、主点横坐标相同，单位要统一；视差和深度成反比；深度误差约为 Z² 乘视差误差、除以 f·B；块匹配的 SAD、SSD 和赢家通吃", "err": "f 必须用像素做单位；视差越大越近，不是越远", "tip": "f = 700 px，B = 0.12 m，d = 35 px → Z = 2.4 m；视差差 1 px，深度差约 0.069 m"}, {"n": 16, "title": "三角化、运动恢复结构与 SLAM", "kd": "三角化的 DLT，每个视图 2 个方程；SfM 流程——匹配、估计 E、分解出 R 和 t、三角化、PnP、BA；单目尺度不确定；BA 最小化重投影误差；SLAM 的前端、后端和回环检测", "err": "E 分解出 4 组解，要用手性检验选出点在两个相机前方的那一组", "tip": "E 分解出 4 组 (R, t)，手性检验留下点在两相机前方的 1 组；三角化每个视图 2 个方程"}, {"n": 17, "title": "光流", "kd": "亮度恒定假设和约束方程 Ix·u + Iy·v + It = 0；孔径问题；LK 的三个假设——亮度恒定、小位移、邻域运动一致——和 2 × 2 方程；金字塔处理大位移", "err": "一个像素只有一个方程，解不出两个未知数，必须加约束", "tip": "ΣIx² = 10，ΣIxIy = 2，ΣIy² = 5，ΣIxIt = −14，ΣIyIt = −12 → (u, v) = (1, 2)"}, {"n": 18, "title": "目标跟踪：均值漂移、卡尔曼与 SORT", "kd": "模板匹配用 NCC；均值漂移靠颜色直方图和反向投影；卡尔曼的预测、更新两步和增益的含义；SORT = 卡尔曼 + IoU + 匈牙利算法", "err": "卡尔曼增益越大越相信观测；观测噪声 R 越大，增益反而越小", "tip": "x = (0, 1)，P = I，z = 1.5，R = 1：K = (2/3, 1/3)，更新后 x = (4/3, 7/6)；匈牙利例题最小代价 0.6"}, {"n": 19, "title": "图像分割：阈值、区域与图割", "kd": "大津法类间方差公式要会算；全局阈值怕光照不均；区域生长、分裂合并、分水岭、K 均值和图割的思想", "err": "大津法是按类间方差最大来选阈值，直方图双峰明显时通常最合适；前景太小或者光照不均时容易失败", "tip": "8 级直方图 5,15,20,10,5,15,20,10：k = 3，ω₀ = ω₁ = 0.5，μ₀ = 1.7，μ₁ = 5.7，σ_B² = 4"}, {"n": 20, "title": "形态学与连通域", "kd": "腐蚀、膨胀要会手算；开运算先腐蚀后膨胀，闭运算先膨胀后腐蚀；4 连通与 8 连通；两遍扫描加并查集", "err": "开、闭运算的顺序别记反；被完全腐蚀掉的小物体，再膨胀也回不来", "tip": "开运算去毛刺和孤立点：18 → 16 个像素；闭运算填两个洞：18 → 20；例图 4 连通 5 个、8 连通 3 个"}, {"n": 21, "title": "传统识别：Viola-Jones、HOG 与词袋", "kd": "积分图 4 次查表；Haar 特征数量巨大，靠 AdaBoost 挑选；级联的总检测率、总误检率是各级的乘积；HOG 的细胞、块、9 个方向和 3780 维；词袋等于特征、聚类、直方图加分类器", "err": "", "tip": "24×24 窗口 Haar 特征 162336 个；10 级 d = 0.99、f = 0.3 → 总检测率 0.904、总误检率 5.9×10⁻⁶；HOG 64×128 → 3780 维"}, {"n": 22, "title": "卷积网络图像分类", "kd": "卷积输出尺寸和参数量公式；小卷积核堆叠的感受野；ResNet 的残差连接；迁移学习的冻结与微调；Grad-CAM 的原理；对抗样本的概念", "err": "参数量别忘了偏置；输出尺寸要向下取整", "tip": "224 输入，7×7、步幅 2、填充 3 → 112；两层 3×3 感受野 5，三层 7"}, {"n": 23, "title": "目标检测基础：IoU、NMS 与 mAP", "kd": "IoU、NMS、P-R 曲线和 AP 的全点插值都要会手算；mAP 是各类别的平均；COCO 的 AP 在 10 个 IoU 阈值上平均", "err": "一个真值框只能匹配一个检测，重复的检测算 FP；AP 用的是插值后的精度", "tip": "IoU([0,0,4,4], [2,2,6,6]) = 1/7；NMS 阈值 0.5 留下框 0 和 2；AP 全点插值 0.664，11 点法 0.695"}, {"n": 24, "title": "两阶段检测：R-CNN 家族", "kd": "R-CNN、Fast R-CNN、Faster R-CNN 的演进和各自的改进；RPN 锚框数 = 特征图宽 × 高 × 9；RoI 池化两次量化，RoI Align 用双线性插值；FPN 的层级分配", "err": "Faster R-CNN 的候选框来自 RPN，不是选择性搜索", "tip": "600×1000，步幅 16，9 种锚框 → 38×63×9 = 21546；RoI 池化 [[10,12],[18,20]]，RoI Align [[6.5,8.3],[13.7,15.5]]；112×112 的框分到 P3"}, {"n": 25, "title": "单阶段检测：YOLO、SSD 与 DETR", "kd": "YOLOv1 输出 S × S × (5B + C)；SSD 多尺度默认框 8732 个；焦点损失 (1 − p)^γ 的作用；无锚框的中心度；DETR 用匈牙利匹配，不需要 NMS", "err": "YOLO 的每个格子只负责中心落在里面的物体；单阶段和两阶段的区别，是有没有单独生成候选区域的那一步", "tip": "YOLOv1 7×7×30 = 1470；SSD 8732 个默认框；p = 0.9 时 (1 − p)² = 0.01；FCOS (2, 3, 6, 3) 中心度 0.577"}, {"n": 26, "title": "语义分割与实例分割", "kd": "三种分割任务的区别；转置卷积和空洞卷积的尺寸公式；U-Net 的跳跃连接；mIoU 和 Dice 的计算", "err": "mIoU 要先按类别算 IoU 再平均，不是把所有像素混在一起算；转置卷积只在形状上是卷积的逆，并不能还原输入", "tip": "转置卷积 n = 7，k = 4，s = 2，p = 1 → 14；3×3 空洞率 2/4/6 → 等效 5/9/13；U-Net 572 → 388；例题 mIoU 0.691"}, {"n": 27, "title": "视觉 Transformer、自监督与 CLIP", "kd": "ViT 的 token 数 = (H ÷ P) × (W ÷ P) + 1，每块展平后是 P² × C 维；ViT 缺少归纳偏置、需要大数据；Swin 的窗口和移位窗口；对比学习的 InfoNCE；MAE 遮住 75%；CLIP 零样本分类", "err": "CLS 也要算一个 token，位置编码的长度是 197", "tip": "ViT-B/16：196 块 + CLS = 197 个 token，86567656 个参数；InfoNCE τ = 0.1 时损失 0.0077"}, {"n": 28, "title": "NeRF 与三维视觉新范式", "kd": "NeRF 的输入和输出；体渲染公式里的 α、透射率、权重和颜色要会算；位置编码的作用和维数 63、27；NeRF 需要已知的相机位姿；3D 高斯泼溅用显式高斯和 α 混合", "err": "透射率只累乘前面各段，不包括当前这一段", "tip": "σ = (0.5, 2, 5)，δ = 0.5：α = (0.221, 0.632, 0.918)，T = (1, 0.779, 0.287)，w = (0.221, 0.492, 0.263)；位置编码 63、27 维"}], "quiz": [{"topic": "相机", "q": "投影矩阵 P = K[R | t] 有几个自由度？", "opts": ["9", "11", "12", "6"], "ans": 1, "why": "3×4 共 12 个数，齐次表示差一个比例因子，所以是 11。"}, {"topic": "相机", "q": "内参矩阵 K 有几个自由度？", "opts": ["3", "4", "5", "6"], "ans": 2, "why": "fx、fy、cx、cy 和倾斜 s。"}, {"topic": "相机", "q": "f = 800、主点 (320, 240)，相机坐标系下的点 (1, 0.5, 4) 投影到哪个像素？", "opts": ["(200, 100)", "(1120, 640)", "(420, 290)", "(520, 340)"], "ans": 3, "why": "u = 800 × 1/4 + 320 = 520，v = 800 × 0.5/4 + 240 = 340。先除以 Z，再加主点。"}, {"topic": "标定", "q": "张正友标定（含倾斜参数）至少需要几张棋盘图？", "opts": ["1", "2", "3", "6"], "ans": 2, "why": "每张图 2 个约束，K 有 5 个未知数；无倾斜时 2 张就够。"}, {"topic": "标定", "q": "径向畸变系数 k₁ < 0 通常对应？", "opts": ["桶形畸变", "枕形畸变", "切向畸变", "没有畸变"], "ans": 0, "why": "x_d = x(1 + k₁r²)，k₁ < 0 时离中心越远越往里收，呈桶形。"}, {"topic": "图像", "q": "1920×1080 的 8 位 RGB 图像占多少字节？", "opts": ["2073600", "6220800", "16588800", "49766400"], "ans": 1, "why": "1920 × 1080 × 3 × 1。"}, {"topic": "图像", "q": "图像数组 img[y][x] 里的 y 表示？", "opts": ["列", "行", "通道", "深度"], "ans": 1, "why": "数组先行后列；坐标 (x, y) 对应第 y 行、第 x 列。"}, {"topic": "直方图", "q": "直方图均衡化之后，图像的灰度级数会？", "opts": ["增加", "保持不变或减少（只会合并）", "一定等于 L", "翻倍"], "ans": 1, "why": "映射是单调的取整，只能把相邻灰度级合并。"}, {"topic": "直方图", "q": "L = 8，前两级累计概率 0.443，均衡化后 s₁ = ？", "opts": ["1", "3", "4", "7"], "ans": 1, "why": "round(7 × 0.443) = round(3.10) = 3。别忘了乘 L − 1。"}, {"topic": "滤波", "q": "去除椒盐噪声最合适的是？", "opts": ["均值滤波", "高斯滤波", "中值滤波", "拉普拉斯锐化"], "ans": 2, "why": "中值滤波是非线性的，极端值排到两头，不影响中位数。"}, {"topic": "滤波", "q": "卷积与相关的区别是？", "opts": ["没有区别", "卷积要把核翻转 180°", "相关要归一化", "卷积只能用奇数核"], "ans": 1, "why": "对称核（高斯、均值）两者结果相同。"}, {"topic": "滤波", "q": "双边滤波能保边，是因为？", "opts": ["核更大", "权重同时考虑空间距离和灰度差", "它是线性的", "先做了锐化"], "ans": 1, "why": "灰度差大的邻居（跨边缘）权重很小。"}, {"topic": "频域", "q": "降采样之前为什么要先低通滤波？", "opts": ["加快速度", "防止混叠", "增强边缘", "减少存储"], "ans": 1, "why": "采样频率要大于最高频率的两倍（奈奎斯特）。"}, {"topic": "频域", "q": "理想低通滤波器的主要缺点是？", "opts": ["振铃", "计算量大", "不能去噪", "会放大噪声"], "ans": 0, "why": "频域的矩形对应空域的 sinc，有旁瓣；高斯低通没有振铃。"}, {"topic": "边缘", "q": "某点 Sobel 的 Gx 很大、Gy ≈ 0，说明这里是？", "opts": ["水平边缘", "竖直边缘", "角点", "平坦区域"], "ans": 1, "why": "梯度沿 x 方向（水平），边缘垂直于梯度，是竖直的。"}, {"topic": "边缘", "q": "二阶导数（拉普拉斯）在边缘处表现为？", "opts": ["极大值", "过零点", "恒为 0", "极小值"], "ans": 1, "why": "一阶导看极值，二阶导看过零点。"}, {"topic": "Canny", "q": "Canny 的非极大值抑制沿哪个方向比较？", "opts": ["边缘方向", "梯度方向", "水平方向", "任意方向"], "ans": 1, "why": "沿梯度方向和前后两个邻居比，留下最大的，把边缘细化成单像素宽。"}, {"topic": "Canny", "q": "双阈值滞后连接中，弱边缘像素什么时候保留？", "opts": ["总是保留", "与强边缘连通时", "梯度方向为水平时", "从不保留"], "ans": 1, "why": "介于低、高阈值之间的点，连到强边缘才算边缘。"}, {"topic": "霍夫", "q": "直线霍夫变换里，图像空间的一个点对应参数空间 (θ, ρ) 中的？", "opts": ["一个点", "一条直线", "一条正弦曲线", "一个圆"], "ans": 2, "why": "ρ = x·cos θ + y·sin θ；共线的点对应的曲线交于一点。"}, {"topic": "Harris", "q": "Harris 响应 R 为负、绝对值较大，表示？", "opts": ["角点", "边缘", "平坦区域", "噪声"], "ans": 1, "why": "一个特征值大、一个小 → det 小、tr 大 → R < 0。"}, {"topic": "Harris", "q": "Harris 角点不具有哪种不变性？", "opts": ["平移", "旋转", "尺度", "亮度平移"], "ans": 2, "why": "窗口大小固定，放大后角点可能变成边缘。"}, {"topic": "SIFT", "q": "SIFT 描述子是多少维？", "opts": ["36", "64", "128", "256"], "ans": 2, "why": "4 × 4 个子区域 × 8 个方向。"}, {"topic": "SIFT", "q": "每组 s = 3 个尺度时，需要几张高斯图像？", "opts": ["3", "4", "5", "6"], "ans": 3, "why": "s + 3 = 6 张高斯，s + 2 = 5 张 DoG。"}, {"topic": "RANSAC", "q": "p = 0.99、内点比例 w = 0.5，拟合直线（s = 2）至少要迭代几次？", "opts": ["7", "17", "72", "1177"], "ans": 1, "why": "N = log(0.01)/log(1 − 0.25) = 16.01，向上取整得 17。"}, {"topic": "RANSAC", "q": "用 RANSAC 估计单应矩阵，最小样本数 s 是？", "opts": ["2", "3", "4", "8"], "ans": 2, "why": "8 个自由度，每对点 2 个方程。"}, {"topic": "变换", "q": "仿射变换的自由度和最少点对数是？", "opts": ["4，2", "6，3", "8，4", "3，2"], "ans": 1, "why": "相似 4/2，仿射 6/3，单应 8/4。"}, {"topic": "单应", "q": "两幅图之间能用一个单应精确对齐的条件是？", "opts": ["任意场景", "平面场景或相机纯旋转", "只有平移", "物体静止"], "ans": 1, "why": "否则会有视差，单应只能近似。"}, {"topic": "对极", "q": "基础矩阵 F 的秩和自由度是？", "opts": ["秩 3，8 个", "秩 2，7 个", "秩 2，5 个", "秩 1，6 个"], "ans": 1, "why": "det F = 0 再去掉一个比例。本质矩阵 E 是 5 个自由度。"}, {"topic": "对极", "q": "单应和基础矩阵的区别？", "opts": ["没有区别", "单应把点映射成点，F 把点映射成极线", "F 把点映射成点", "单应只用于双目"], "ans": 1, "why": "x′ᵀ F x = 0 只说明 x′ 在极线 Fx 上。"}, {"topic": "立体", "q": "f = 700 px，B = 0.12 m，视差 35 px，深度是？", "opts": ["0.6 m", "1.2 m", "2.4 m", "24 m"], "ans": 2, "why": "Z = f·B/d = 700 × 0.12 / 35。"}, {"topic": "立体", "q": "视差减半，深度会？", "opts": ["减半", "不变", "加倍", "变为 4 倍"], "ans": 2, "why": "Z 与 d 成反比；深度误差还和 Z² 成正比，远处更不准。"}, {"topic": "SfM", "q": "单目 SfM 无法确定的是？", "opts": ["旋转", "平移方向", "绝对尺度", "内参"], "ans": 2, "why": "整个场景和平移一起放大，图像不变。"}, {"topic": "SfM", "q": "光束法平差（BA）最小化的是？", "opts": ["代数误差", "重投影误差", "极线距离", "光度误差"], "ans": 1, "why": "同时优化相机位姿和三维点。"}, {"topic": "光流", "q": "孔径问题指的是？", "opts": ["镜头太小", "局部只能求出沿梯度方向的运动分量", "大位移求不出", "光照变化"], "ans": 1, "why": "一个像素一个方程，两个未知数。"}, {"topic": "光流", "q": "LK 光流在哪种区域最可靠？", "opts": ["平坦区域", "直线边缘", "角点（两个方向都有梯度）", "任意区域"], "ans": 2, "why": "2×2 矩阵就是 Harris 的 M，需要两个大特征值才可逆、稳定。"}, {"topic": "跟踪", "q": "卡尔曼滤波中，观测噪声 R 增大，卡尔曼增益会？", "opts": ["增大", "减小", "不变", "变成负数"], "ans": 1, "why": "K = P⁻/(P⁻ + R)，越不信观测，增益越小。"}, {"topic": "跟踪", "q": "SORT 的组成是？", "opts": ["光流 + NMS", "卡尔曼预测 + IoU 代价 + 匈牙利匹配", "均值漂移 + 直方图", "CNN 外观特征 + 聚类"], "ans": 1, "why": "DeepSORT 再加外观特征。"}, {"topic": "分割", "q": "大津法选阈值时最大化的是？", "opts": ["类内方差", "类间方差", "熵", "梯度"], "ans": 1, "why": "σ_B² = ω₀ω₁(μ₀ − μ₁)²；等价于最小化类内方差。"}, {"topic": "分割", "q": "大津法在什么情况下容易失败？", "opts": ["直方图双峰明显", "光照不均或前景很小", "图像很大", "噪声很小"], "ans": 1, "why": "大津法按类间方差最大选阈值，直方图双峰明显时通常最合适；光照不均或前景很小时容易失败，可先做顶帽或用局部阈值。"}, {"topic": "形态学", "q": "开运算是？", "opts": ["先膨胀后腐蚀", "先腐蚀后膨胀", "只腐蚀", "腐蚀减膨胀"], "ans": 1, "why": "开运算去掉小亮点和毛刺；闭运算（先膨胀后腐蚀）填小孔。"}, {"topic": "连通域", "q": "两个前景像素只在对角线上相邻，它们？", "opts": ["4 连通和 8 连通下都相连", "只在 8 连通下相连", "只在 4 连通下相连", "都不相连"], "ans": 1, "why": "4 连通只看上下左右。"}, {"topic": "传统识别", "q": "用积分图求任意矩形内像素和，需要查几次表？", "opts": ["1", "2", "4", "与矩形大小有关"], "ans": 2, "why": "S(D) − S(B) − S(C) + S(A)，与大小无关。"}, {"topic": "传统识别", "q": "10 级级联，每级检测率 0.99、误检率 0.3，总检测率约为？", "opts": ["0.99", "0.904", "0.3", "0.0000059"], "ans": 1, "why": "0.99¹⁰ ≈ 0.904；总误检率 0.3¹⁰ ≈ 5.9×10⁻⁶。"}, {"topic": "传统识别", "q": "64×128 窗口、8×8 细胞、2×2 块、步长 8、9 个方向，HOG 是多少维？", "opts": ["3780", "1152", "8192", "1764"], "ans": 0, "why": "块数 7 × 15 = 105，每块 4 × 9 = 36 维。"}, {"topic": "CNN", "q": "224 输入、7×7 卷积、步幅 2、填充 3，输出边长？", "opts": ["109", "112", "110", "224"], "ans": 1, "why": "⌊(224 + 6 − 7)/2⌋ + 1 = 112。"}, {"topic": "检测", "q": "[0,0,4,4] 与 [2,2,6,6] 的 IoU 是？", "opts": ["1/4", "1/7", "1/8", "1/2"], "ans": 1, "why": "交集 4，并集 16 + 16 − 4 = 28。"}, {"topic": "检测", "q": "COCO 的 AP（AP@[.5:.95]）在多少个 IoU 阈值上平均？", "opts": ["1", "2", "10", "101"], "ans": 2, "why": "0.5、0.55、…、0.95 共 10 个；VOC 只用 0.5。"}, {"topic": "检测", "q": "一个真值框被两个检测框都以 IoU > 0.5 命中，评估时？", "opts": ["两个都算 TP", "得分高的算 TP，另一个算 FP", "两个都算 FP", "取平均"], "ans": 1, "why": "一个真值框只能匹配一次，重复检测是 FP。"}, {"topic": "R-CNN", "q": "Faster R-CNN 的候选区域来自？", "opts": ["选择性搜索", "区域建议网络 RPN", "滑动窗口", "边缘框"], "ans": 1, "why": "R-CNN 和 Fast R-CNN 还用选择性搜索。"}, {"topic": "R-CNN", "q": "RoI Align 相比 RoI 池化的改进是？", "opts": ["用平均池化", "取消两次量化，用双线性插值取样", "输出更大", "不用特征图"], "ans": 1, "why": "对小目标和实例分割的掩码精度帮助大。"}, {"topic": "单阶段", "q": "YOLOv1（S = 7，B = 2，C = 20）的输出有多少个数？", "opts": ["980", "1470", "1225", "2058"], "ans": 1, "why": "7 × 7 × (2 × 5 + 20) = 1470。"}, {"topic": "单阶段", "q": "焦点损失 γ = 2 时，p = 0.9 的易分样本损失被乘以？", "opts": ["0.9", "0.1", "0.01", "0.81"], "ans": 2, "why": "(1 − p)^γ = 0.1² = 0.01，难例 p = 0.1 时是 0.81。"}, {"topic": "单阶段", "q": "DETR 不需要 NMS，是因为？", "opts": ["只预测一个框", "训练时用匈牙利算法做一对一匹配", "用了锚框", "阈值很高"], "ans": 1, "why": "集合预测，每个真值只配一个查询。"}, {"topic": "分割网络", "q": "转置卷积 n = 7，k = 4，s = 2，p = 1，输出边长？", "opts": ["12", "13", "14", "15"], "ans": 2, "why": "(n − 1)s − 2p + k = 12 − 2 + 4 = 14。"}, {"topic": "分割网络", "q": "3×3 卷积核、空洞率 2，等效核大小是？", "opts": ["3", "5", "6", "7"], "ans": 1, "why": "k + (k − 1)(d − 1) = 3 + 2 = 5。"}, {"topic": "分割网络", "q": "mIoU 的正确算法是？", "opts": ["所有像素混在一起算 IoU", "先每类算 IoU，再对类别平均", "IoU 的中位数", "像素准确率"], "ans": 1, "why": "否则大类会主导结果。"}, {"topic": "ViT", "q": "224×224 图像、16×16 分块，ViT 的 token 数（含 CLS）是？", "opts": ["196", "197", "256", "225"], "ans": 1, "why": "(224/16)² = 196，加 1 个 CLS。"}, {"topic": "自监督", "q": "MAE 预训练遮住多大比例的图像块？", "opts": ["15%", "50%", "75%", "90%"], "ans": 2, "why": "图像冗余大，遮得多任务才难；BERT 遮 15%。"}, {"topic": "CLIP", "q": "CLIP 零样本分类怎么做？", "opts": ["在目标数据上微调", "把类别名写成文本提示，取图文相似度最大的", "用 K 近邻", "训练一个新分类头"], "ans": 1, "why": "例如 “a photo of a {label}”。"}, {"topic": "NeRF", "q": "体渲染里第 i 段的透射率 Tᵢ 是？", "opts": ["αᵢ", "前面各段 (1 − αⱼ) 的连乘，不含当前段", "包含当前段的连乘", "1 − αᵢ"], "ans": 1, "why": "wᵢ = Tᵢ·αᵢ；第一段 T = 1。"}, {"topic": "NeRF", "q": "L = 10 的位置编码，三维坐标（保留原始输入）编码后是几维？", "opts": ["30", "60", "63", "66"], "ans": 2, "why": "3 × 2 × 10 + 3 = 63；方向 L = 4 时是 27。"}, {"topic": "NeRF", "q": "3D 高斯泼溅与 NeRF 的主要区别？", "opts": ["不需要相机位姿", "用显式的三维高斯和光栅化 α 混合，渲染快", "只能处理平面", "不用多视角图片"], "ans": 1, "why": "NeRF 是隐式 MLP 加光线步进采样。"}]};
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "html") e.innerHTML = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+  for (const c of kids) e.append(c instanceof Node ? c : document.createTextNode(c)); return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const nf = (x, d = 4) => { if (typeof x !== "number" || !isFinite(x)) return String(x); let r = +x.toFixed(d); if (Object.is(r, -0)) r = 0; return String(r); };
+const big = n => Number(n).toLocaleString("en-US");
+function table(head, rows, opts = {}) {
+  const t = el("table");
+  if (head) t.append(el("tr", {}, ...head.map(h => el("th", { html: h }))));
+  rows.forEach((r, i) => { const tr = el("tr", opts.hl && opts.hl(i) ? { class: "hl" } : {});
+    r.forEach((c, j) => tr.append(el("td", { html: String(c), ...(opts.left && opts.left.includes(j) ? { class: "l" } : {}) }))); t.append(tr); });
+  return t;
+}
+const mtx = (M, d = 4) => table(null, M.map(r => r.map(x => nf(x, d))));
+const put = (id, node) => { const p = $(id); p.replaceChildren(); if (node) p.append(node); };
+const segVal = id => $(id).querySelector('[aria-pressed="true"]').dataset.v;
+function seg(id, cb) { $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); cb(b.dataset.v); }); }
+const stat = (v, l) => el("div", { class: "stat" }, el("b", {}, String(v)), el("span", {}, l));
+const stats = (...s) => el("div", { class: "stats" }, ...s);
+const nums = s => s.trim().split(/[\s,，]+/).filter(Boolean).map(Number);
+const matrix = s => s.split(/\n/).map(x => x.trim()).filter(Boolean).map(nums);
+const svgNS = "http://www.w3.org/2000/svg";
+function svg(w, h, kids) { const s = document.createElementNS(svgNS, "svg"); s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.setAttribute("width", "100%");
+  s.style.maxWidth = w + "px"; s.style.display = "block"; s.innerHTML = kids; return s; }
+const v = id => +$(id).value;
+const on = (ids, fn) => { ids.forEach(i => $(i).addEventListener("input", fn)); fn(); };
+function guard(errId, fn) { return () => { try { $(errId).textContent = ""; fn(); } catch (e) { $(errId).textContent = e.message; } }; }
+const need = (c, msg) => { if (!c) throw new Error(msg); };
+const vec = (id, n, name) => { const a = nums($(id).value); need(a.length === n && a.every(Number.isFinite), `${name}要填 ${n} 个数`); return a; };
+const mat = (id, name) => { const M = matrix($(id).value); need(M.length && M.every(r => r.length === M[0].length && r.length && r.every(Number.isFinite)), `${name}：每行的数字个数要相同`); return M; };
+const isInt = x => Number.isInteger(x);
+// svg primitives: colours are CSS variables, so both themes stay right
+const C = k => `var(--${k})`;
+const Ln = (x1, y1, x2, y2, col = "muted", w = 1, dash = "") => `<line x1="${nf(x1, 2)}" y1="${nf(y1, 2)}" x2="${nf(x2, 2)}" y2="${nf(y2, 2)}" style="stroke:${C(col)};stroke-width:${w}${dash ? ";stroke-dasharray:" + dash : ""}"/>`;
+const Rc = (x, y, w, h, fill = "", op = 1, stroke = "", sw = 1, dash = "") => `<rect x="${nf(x, 2)}" y="${nf(y, 2)}" width="${nf(Math.max(w, 0), 2)}" height="${nf(Math.max(h, 0), 2)}" style="fill:${fill ? C(fill) : "none"};fill-opacity:${op};${stroke ? `stroke:${C(stroke)};stroke-width:${sw};` : ""}${dash ? "stroke-dasharray:" + dash : ""}"/>`;
+const Dt = (x, y, r = 3, col = "accent") => `<circle cx="${nf(x, 2)}" cy="${nf(y, 2)}" r="${r}" style="fill:${C(col)}"/>`;
+const Tx = (x, y, s, col = "muted", anchor = "middle", size = 12, weight = 400) => `<text x="${nf(x, 2)}" y="${nf(y, 2)}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" style="fill:${C(col)}">${esc(s)}</text>`;
+const Pa = (pts, col = "accent", w = 2, fill = "", op = 1, dash = "") => `<path d="${pts.map((p, i) => (i ? "L" : "M") + nf(p[0], 2) + "," + nf(p[1], 2)).join("")}" style="fill:${fill ? C(fill) : "none"};fill-opacity:${op};stroke:${col ? C(col) : "none"};stroke-width:${w}${dash ? ";stroke-dasharray:" + dash : ""}"/>`;
+const PAL = ["p1", "p2", "p3", "p4", "hi", "bad", "accent", "ok"];
+// legend: items [[text, colour]], right-aligned at (x, y); width estimated per character
+const tw = s => [...s].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? 11 : 6.6), 0);
+function legend(x, y, items) { let g = "", cx = x - items.reduce((a, [t]) => a + tw(t) + 14, 0) + 14;
+  for (const [t, col] of items) { g += Tx(cx, y, t, col, "start", 11, 600); cx += tw(t) + 14; } return g; }
+// axes helper: maps data box to a pixel box and draws the frame with ticks
+function axes(W, H, x0, x1, y0, y1, o = {}) {
+  const L = o.l ?? 44, R = o.r ?? 12, T = o.t ?? 12, B = o.b ?? 30;
+  const X = x => L + (x - x0) / (x1 - x0 || 1) * (W - L - R), Y = y => H - B - (y - y0) / (y1 - y0 || 1) * (H - T - B);
+  let g = Ln(L, H - B, W - R, H - B) + Ln(L, T, L, H - B);
+  const tk = (a, b, n) => { const st = (b - a) / n; return Array.from({ length: n + 1 }, (_, i) => a + i * st); };
+  for (const x of tk(x0, x1, o.nx ?? 5)) g += Ln(X(x), H - B, X(x), H - B + 4) + Tx(X(x), H - B + 16, nf(x, 2), "muted", "middle", 10);
+  for (const y of tk(y0, y1, o.ny ?? 4)) g += Ln(L - 4, Y(y), L, Y(y)) + Tx(L - 6, Y(y) + 3, nf(y, 2), "muted", "end", 10);
+  if (o.xl) g += Tx(W - R, H - B - 6, o.xl, "muted", "end", 11);
+  if (o.yl) g += Tx(L + 6, T + 10, o.yl, "muted", "start", 11);
+  return { X, Y, g };
+}
+
+// ---------------------------------------------------------------- tabs
+const sections = [...document.querySelectorAll("section[data-tab]")];
+sections.forEach((s, i) => { const b = el("button", { role: "tab", "aria-selected": i ? "false" : "true", "aria-controls": s.id }, s.dataset.tab);
+  b.addEventListener("click", () => show(s.id)); $("tabs").append(b); });
+function show(id) {
+  sections.forEach(s => s.hidden = s.id !== id);
+  $("tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.getAttribute("aria-controls") === id ? "true" : "false"));
+  try { localStorage.setItem("cvlab-tab", id); } catch (e) {}
+  if (id === "edge") cnRun();
+}
+
+// ---------------------------------------------------------------- cheat sheet
+for (const c of DATA.cheat) {
+  const card = el("div", { class: "card" }, el("h3", {}, el("span", { class: "n" }, String(c.n).padStart(2, "0")), c.title));
+  for (const [k, lab] of [["kd", "考点"], ["err", "易错点"], ["tip", "例题"]]) if (c[k]) card.append(el("div", { class: "k " + k, html: "<b>" + lab + "</b>" + esc(c[k]) }));
+  $("cheatGrid").append(card);
+}
+
+// ---------------------------------------------------------------- camera
+const CAMI = ["cFx", "cFy", "cCx", "cCy", "cRx", "cRy", "cRz", "cTx", "cTy", "cTz"];
+on([...CAMI, "cX", "cD"], guard("camerr", () => {
+  const [fx, fy, cx, cy, rx, ry, rz, tx, ty, tz] = CAMI.map(v);
+  need([fx, fy, cx, cy, rx, ry, rz, tx, ty, tz].every(Number.isFinite), "请把 K、旋转、平移都填成数字");
+  need(fx > 0 && fy > 0, "焦距要大于 0");
+  const K = [[fx, 0, cx], [0, fy, cy], [0, 0, 1]], R = CV.matmul(CV.matmul(CV.rot("z", rz), CV.rot("y", ry)), CV.rot("x", rx)), t = [tx, ty, tz];
+  const X = vec("cX", 3, "世界点 X "), d = vec("cD", 3, "方向 d ");
+  const p = CV.project(K, R, t, X), Rd = CV.matvec(R, d);
+  const P = CV.matmul(K, R.map((r, i) => [...r, t[i]]));
+  const lines = [`① 外参：X_c = R·X + t = (${p.Xc.map(x => nf(x)).join(", ")})`];
+  if (p.Xc[2] <= 0) lines.push("点在相机后方（Z_c ≤ 0），成不了像");
+  else lines.push(`② 除以深度：(X_c/Z_c, Y_c/Z_c) = (${p.norm.map(x => nf(x)).join(", ")})`, `③ 乘焦距、加主点：(u, v) = (${p.uv.map(x => nf(x, 3)).join(", ")})`);
+  lines.push(Math.abs(Rd[2]) < 1e-9 ? "消失点：R·d 的 z 分量为 0，这组平行线与成像平面平行，没有有限消失点" : `消失点 v ~ K·R·d = (${CV.vanishing(K, R, d).map(x => nf(x, 3)).join(", ")})`);
+  put("camout", el("div", {}, el("p", { class: "out" }, lines.join("\n")), el("h3", {}, "P = K[R | t]（3×4，11 个自由度）"), el("div", { class: "tbl" }, mtx(P, 3))));
+  // drawing
+  const W0 = Math.max(2 * cx, 10), H0 = Math.max(2 * cy, 10), x0 = -0.4 * W0, x1 = 1.9 * W0, y0 = -0.45 * H0, y1 = 1.45 * H0, SW = 720, s = SW / (x1 - x0), SH = (y1 - y0) * s;
+  const mx = u => (u - x0) * s, my = w => (w - y0) * s;
+  let g = Rc(mx(0), my(0), W0 * s, H0 * s, "surface", 1, "line", 1.5) + Tx(mx(0) + 6, my(0) + 16, `成像区域 ${nf(W0, 0)} × ${nf(H0, 0)}`, "muted", "start", 11);
+  g += Ln(mx(cx) - 6, my(cy), mx(cx) + 6, my(cy), "muted") + Ln(mx(cx), my(cy) - 6, mx(cx), my(cy) + 6, "muted");
+  const V = []; for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) for (const c of [-0.5, 0.5]) V.push([a, b, c]);
+  const PV = V.map(q => CV.project(K, R, t, q));
+  for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+    const diff = V[i].filter((q, k) => q !== V[j][k]).length; if (diff !== 1) continue;
+    if (PV[i].Xc[2] > 0.05 && PV[j].Xc[2] > 0.05) g += Ln(mx(PV[i].uv[0]), my(PV[i].uv[1]), mx(PV[j].uv[0]), my(PV[j].uv[1]), "p1", 1.6);
+  }
+  if (p.Xc[2] > 0) g += Dt(mx(p.uv[0]), my(p.uv[1]), 5, "hi") + Tx(mx(p.uv[0]) + 8, my(p.uv[1]) - 8, `X (${nf(p.uv[0], 1)}, ${nf(p.uv[1], 1)})`, "hi", "start", 12);
+  if (Math.abs(Rd[2]) > 1e-9) { const vp = CV.vanishing(K, R, d); g += Dt(mx(vp[0]), my(vp[1]), 5, "bad") + Tx(mx(vp[0]) - 8, my(vp[1]) - 8, `消失点 (${nf(vp[0], 1)}, ${nf(vp[1], 1)})`, "bad", "end", 12);
+    if (p.Xc[2] > 0) g += Ln(mx(p.uv[0]), my(p.uv[1]), mx(vp[0]), my(vp[1]), "bad", 1, "4 4"); }
+  put("camsvg", svg(SW, Math.round(SH), g));
+}));
+on(["dK1", "dK2", "dP1", "dP2", "dXY"], guard("derr", () => {
+  const [k1, k2, p1, p2] = ["dK1", "dK2", "dP1", "dP2"].map(v); need([k1, k2, p1, p2].every(Number.isFinite), "畸变系数要填数字");
+  const [x, y] = vec("dXY", 2, "点 "), r2 = x * x + y * y, rad = 1 + k1 * r2 + k2 * r2 * r2, dd = CV.distort(x, y, k1, k2, p1, p2);
+  $("dout").textContent = `r² = ${nf(r2)}，径向因子 1 + k₁r² + k₂r⁴ = ${nf(rad)}\n畸变后 (x_d, y_d) = (${nf(dd[0])}, ${nf(dd[1])})\n${k1 < 0 ? "k₁ < 0：桶形" : k1 > 0 ? "k₁ > 0：枕形" : "k₁ = 0：没有一阶径向畸变"}`;
+  const W = 420, H = 320, S = 230, mx = a => W / 2 + a * S, my = b => H / 2 + b * S;
+  let g = "";
+  const grid = (f, col, w, op) => { let s = ""; for (let i = -4; i <= 4; i++) { const a = i * 0.2, ptsV = [], ptsH = [];
+    for (let k = 0; k <= 30; k++) { const b = -0.6 + 1.2 * k / 30; ptsV.push(f(a * 0.9, b)); const c = -0.8 + 1.6 * k / 30; if (Math.abs(i) <= 3) ptsH.push(f(c * 0.9, a)); }
+    s += Pa(ptsV.map(([u, w]) => [mx(u), my(w)]), col, w, "", 1); if (ptsH.length) s += Pa(ptsH.map(([u, w]) => [mx(u), my(w)]), col, w); } return `<g opacity="${op}">${s}</g>`; };
+  g += grid((a, b) => [a, b], "line", 1, 1) + grid((a, b) => CV.distort(a, b, k1, k2, p1, p2), "p1", 1.4, 1);
+  g += Dt(mx(x), my(y), 4, "muted") + Dt(mx(dd[0]), my(dd[1]), 5, "hi") + Ln(mx(x), my(y), mx(dd[0]), my(dd[1]), "hi", 1.5);
+  put("dsvg", svg(W, H, g));
+}));
+
+// ---------------------------------------------------------------- image & filters
+on(["rgR", "rgG", "rgB"], () => {
+  const [r, g, b] = ["rgR", "rgG", "rgB"].map(v).map(x => Math.min(255, Math.max(0, Math.round(x || 0))));
+  const h = CV.hsv(r, g, b), gr = CV.gray(r, g, b);
+  put("rgout", stats(el("div", { class: "stat", style: `background:rgb(${r},${g},${b});min-width:64px;min-height:52px` }), stat(`${nf(gr, 2)} → ${Math.round(gr)}`, "灰度"),
+    stat(`${nf(h.h, 2)}°, ${nf(h.s, 3)}, ${h.v}`, "H, S, V"), stat(`(${Math.round(h.h / 2)}, ${Math.round(h.s * 255)}, ${h.v})`, "OpenCV 8 位 HSV")));
+});
+on(["bF00", "bF10", "bF01", "bF11", "bX", "bY"], guard("berr", () => {
+  const [a, b, c, d, x, y] = ["bF00", "bF10", "bF01", "bF11", "bX", "bY"].map(v);
+  need([a, b, c, d, x, y].every(Number.isFinite), "请填数字"); need(x >= 0 && x <= 1 && y >= 0 && y <= 1, "x、y 要在 0 到 1 之间");
+  const top = (1 - x) * a + x * b, bot = (1 - x) * c + x * d, val = CV.bilinear([[a, b], [c, d]], x, y);
+  $("bout").textContent = `横向：上 = ${nf(1 - x)}×${a} + ${nf(x)}×${b} = ${nf(top)}\n      下 = ${nf(1 - x)}×${c} + ${nf(x)}×${d} = ${nf(bot)}\n竖向：${nf(1 - y)}×${nf(top)} + ${nf(y)}×${nf(bot)} = ${nf(val)}\n四个权重 ${nf((1 - x) * (1 - y))}、${nf(x * (1 - y))}、${nf((1 - x) * y)}、${nf(x * y)}，和为 1`;
+}));
+on(["heN"], guard("heerr", () => {
+  const n = nums($("heN").value); need(n.length >= 2 && n.every(x => isInt(x) && x >= 0) && n.some(x => x > 0), "填 2 个以上的非负整数");
+  const r = CV.heGonzalez(n), N = n.reduce((a, b) => a + b, 0), L = n.length, after = new Array(L).fill(0);
+  r.forEach((x, k) => after[x.s] += n[k]);
+  put("heout", table(["r_k", "n_k", "p_r", "累计概率", "(L−1)·累计", "s_k"], r.map((x, k) => [k, n[k], nf(n[k] / N, 3), nf(x.cdf, 3), nf(x.raw, 3), `<b>${x.s}</b>`])));
+  const W = 560, H = 190, bw = (W / 2 - 50) / L, mxp = Math.max(...n, ...after) / N;
+  let g = "";
+  for (const [off, arr, lab, col] of [[0, n, "均衡前", "p1"], [W / 2, after, "均衡后", "p3"]]) {
+    g += Tx(off + 36, 16, lab, col, "start", 12, 600) + Ln(off + 30, H - 24, off + W / 2 - 14, H - 24);
+    arr.forEach((c, k) => { const h = c / N / mxp * (H - 54); g += Rc(off + 32 + k * bw, H - 24 - h, bw - 2, h, col, 0.85) + (L <= 32 ? Tx(off + 32 + k * bw + bw / 2, H - 10, String(k), "muted", "middle", 10) : ""); });
+  }
+  put("hesvg", svg(W, H, g));
+}));
+let flSel = [1, 1];
+function flKernel() {
+  const k = segVal("flK"), n = v("flN");
+  if (k === "box" || k === "gauss") { need(isInt(n) && n >= 1 && n % 2 === 1 && n <= 15, "核大小要是 1 到 15 的奇数");
+    if (k === "box") return Array.from({ length: n }, () => new Array(n).fill(1 / (n * n)));
+    const s = v("flS"); need(s > 0, "σ 要大于 0"); return CV.gauss2d(n, s); }
+  if (k === "custom") { const K = mat("flC", "自定义核"); need(K.length % 2 === 1 && K[0].length % 2 === 1, "自定义核的行数和列数要是奇数"); return K; }
+  return CV.KERNELS[k];
+}
+function flRun() {
+  try {
+    $("flerr").textContent = "";
+    const I = mat("flI", "图像"), K = flKernel(), mode = $("flB").value, O = CV.correlate(I, K, mode), M = CV.median(I, 3);
+    const H = I.length, W = I[0].length; flSel = [Math.min(flSel[0], H - 1), Math.min(flSel[1], W - 1)];
+    put("flKout", mtx(K, 4));
+    const t = mtx(O, 2), [si, sj] = flSel;
+    [...t.rows].forEach((tr, i) => [...tr.cells].forEach((td, j) => { td.style.cursor = "pointer"; if (i === si && j === sj) td.style.background = "var(--hi-soft)";
+      td.addEventListener("click", () => { flSel = [i, j]; flRun(); }); }));
+    put("flout", t); put("flmed", mtx(M, 2));
+    const kh = K.length, kw = K[0].length, P = CV.pad(I, kh >> 1, kw >> 1, mode), terms = [];
+    K.forEach((r, a) => r.forEach((k, b) => { if (k !== 0) terms.push(`${nf(k, 4)}×${P[si + a][sj + b]}`); }));
+    const Pm = CV.pad(I, 1, 1, "replicate"), win = []; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) win.push(Pm[si + a][sj + b]); win.sort((x, y) => x - y);
+    $("flcalc").textContent = `第 ${si} 行第 ${sj} 列：${terms.length > 12 ? terms.slice(0, 12).join(" + ") + " + …" : terms.join(" + ")} = ${nf(O[si][sj], 4)}\n中值：邻域排序 ${win.join(" ")} → 第 5 个 = ${win[4]}`;
+  } catch (e) { $("flerr").textContent = e.message; }
+}
+seg("flK", flRun); ["flI", "flN", "flS", "flB", "flC"].forEach(i => $(i).addEventListener("input", flRun)); flRun();
+
+// ---------------------------------------------------------------- Sobel / Hough / Canny
+on(["sbP"], guard("sberr", () => {
+  const P = mat("sbP", "邻域"); need(P.length === 3 && P[0].length === 3, "要填 3×3 的邻域");
+  const r = CV.sobelPatch(P), ed = ((r.ang + 90) % 180 + 180) % 180;
+  put("sbout", el("div", {}, stats(stat(nf(r.gx), "Gx"), stat(nf(r.gy), "Gy"), stat(nf(r.mag, 2), "|∇I| = √(Gx² + Gy²)"), stat(nf(r.l1), "|Gx| + |Gy|"), stat(nf(r.ang, 2) + "°", "梯度方向 θ")),
+    el("p", { class: "out" }, `Gx = (${P[0][2]} + 2×${P[1][2]} + ${P[2][2]}) − (${P[0][0]} + 2×${P[1][0]} + ${P[2][0]}) = ${r.gx}\nGy = (${P[2][0]} + 2×${P[2][1]} + ${P[2][2]}) − (${P[0][0]} + 2×${P[0][1]} + ${P[0][2]}) = ${r.gy}\n边缘方向与梯度垂直：约 ${nf(ed, 2)}°${Math.abs(r.gx) > Math.abs(r.gy) ? "（|Gx| 大：偏竖直的边缘）" : Math.abs(r.gy) > Math.abs(r.gx) ? "（|Gy| 大：偏水平的边缘）" : ""}`)));
+}));
+on(["hgP"], guard("hgerr", () => {
+  const P = matrix($("hgP").value); need(P.length >= 2 && P.length <= 40 && P.every(r => r.length === 2 && r.every(Number.isFinite)), "每行两个数 x y，2 到 40 个点");
+  const best = CV.houghVote(P, 0.05, 1), th = best.theta * Math.PI / 180;
+  const [[xa, ya], [xb, yb]] = [P[0], P[1]]; let te = Math.atan2(xb - xa, -(yb - ya)); te = ((te % Math.PI) + Math.PI) % Math.PI; const re = xa * Math.cos(te) + ya * Math.sin(te);
+  $("hgout").textContent = `累加器峰值：θ = ${best.theta}°，ρ = ${nf(best.rho, 2)}，${best.votes} / ${P.length} 票\n直线：x·cos ${best.theta}° + y·sin ${best.theta}° = ${nf(best.rho, 2)}\n前两点确定的精确值：θ = ${nf(te * 180 / Math.PI, 3)}°，ρ = ${nf(re, 4)}`;
+  const W = 760, H = 280, LW = 250;
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]), xmn = Math.min(...xs) - 1, xmx = Math.max(...xs) + 1, ymn = Math.min(...ys) - 1, ymx = Math.max(...ys) + 1;
+  const sc = Math.min((LW - 30) / (xmx - xmn), (H - 50) / (ymx - ymn)), px = x => 20 + (x - xmn) * sc, py = y => 30 + (y - ymn) * sc;
+  let g = Tx(20, 18, "图像空间（y 向下）", "muted", "start", 11);
+  let inner = Rc(px(xmn), py(ymn), (xmx - xmn) * sc, (ymx - ymn) * sc, "surface", 1, "line");
+  const dx = -Math.sin(th), dy = Math.cos(th), bx = best.rho * Math.cos(th), by = best.rho * Math.sin(th), Lg = 1e3;
+  inner += Ln(px(bx - Lg * dx), py(by - Lg * dy), px(bx + Lg * dx), py(by + Lg * dy), "hi", 1.5);
+  P.forEach(([x, y], i) => inner += Dt(px(x), py(y), 4.5, PAL[i % 4]));
+  g += `<svg x="0" y="0" width="${LW}" height="${H}" viewBox="0 0 ${LW} ${H}">${inner}</svg>`;
+  const rm = Math.max(...P.map(([x, y]) => Math.hypot(x, y)), 1) * 1.1;
+  const A = axes(W - LW, H, 0, 180, -rm, rm, { nx: 6, xl: "θ（度）", yl: "ρ" });
+  let r = A.g; P.forEach(([x, y], i) => { const pts = []; for (let t = 0; t <= 180; t += 2) pts.push([A.X(t), A.Y(CV.houghCurve(x, y, t))]); r += Pa(pts, PAL[i % 4], 1.6); });
+  r += `<circle cx="${nf(A.X(best.theta), 2)}" cy="${nf(A.Y(best.rho), 2)}" r="7" style="fill:none;stroke:${C("hi")};stroke-width:2"/>`;
+  g += `<g transform="translate(${LW},0)">${r}</g>`;
+  put("hgsvg", svg(W, H, g));
+}));
+function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function cnImage(noise) {
+  const H = 120, W = 160, rnd = rng32(7), gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+  return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => {
+    let g = 55 + 0.3 * x;
+    if (x >= 16 && x < 70 && y >= 16 && y < 60) g = 185;
+    if ((x - 115) ** 2 + (y - 62) ** 2 < 30 ** 2) g = 215;
+    if (y >= 74 && y < 108 && Math.abs(x - 42) < (y - 74) * 0.85) g = 140;
+    return Math.min(255, Math.max(0, Math.round(g + noise * gauss())));
+  }));
+}
+function drawGray(id, A) { const c = $(id), ctx = c.getContext("2d"), H = A.length, W = A[0].length, im = ctx.createImageData(W, H);
+  A.forEach((r, y) => r.forEach((g, x) => { const k = 4 * (y * W + x); im.data[k] = im.data[k + 1] = im.data[k + 2] = g; im.data[k + 3] = 255; })); ctx.putImageData(im, 0, 0); }
+function cnRun() {
+  const noise = v("cnN"), s = v("cnS"); let lo = v("cnL"), hi = v("cnH"); const L2 = $("cnL2").checked;
+  $("cnNv").textContent = noise; $("cnSv").textContent = s; $("cnLv").textContent = lo; $("cnHv").textContent = hi;
+  let I = cnImage(noise);
+  if (s > 0) { const k = 2 * Math.ceil(3 * s) + 1, g = CV.gauss1d(k, s); I = CV.correlate(CV.correlate(I, [g]), g.map(x => [x])).map(r => r.map(x => Math.round(x))); }
+  const swapped = lo > hi; if (swapped) [lo, hi] = [hi, lo];
+  const E = CV.canny(I, lo, hi, L2);
+  drawGray("cnA", I); drawGray("cnB", E.map(r => Array.from(r)));
+  const n = E.reduce((a, r) => a + r.reduce((b, x) => b + (x ? 1 : 0), 0), 0);
+  put("cnstat", stats(stat(big(n), "边缘像素"), stat(L2 ? `${lo}² / ${hi}²` : `${lo} / ${hi}`, L2 ? "与 Gx² + Gy² 比较" : "与 |Gx| + |Gy| 比较")));
+  if (swapped) $("cnstat").append(el("p", { class: "hint" }, "低阈值大于高阈值：已按 OpenCV 的做法自动交换。"));
+}
+["cnN", "cnS", "cnL", "cnH", "cnL2"].forEach(i => $(i).addEventListener("input", cnRun));
+
+// ---------------------------------------------------------------- Harris / SIFT / HOG / VJ
+function hrRun() {
+  try {
+    $("hrerr").textContent = "";
+    let M;
+    if (segVal("hrMode") === "m") { const [a, b, c] = ["hrA", "hrB", "hrC"].map(v); need([a, b, c].every(Number.isFinite), "请填数字"); M = [[a, b], [b, c]]; }
+    else { const G = matrix($("hrG").value); need(G.length && G.every(r => r.length === 2 && r.every(Number.isFinite)), "每行两个数 Ix Iy"); M = CV.harrisM(G); }
+    const k = v("hrK"), T = v("hrT"), det = M[0][0] * M[1][1] - M[0][1] * M[1][0], tr = M[0][0] + M[1][1], R = CV.harrisR(M, k), [l1, l2] = CV.eig2(M);
+    const cls = R > T ? ["角点", "ok"] : R < -T ? ["边缘", "bad"] : ["平坦", "muted"];
+    put("hrout", el("div", {}, el("p", { class: "out" }, `M = [${nf(M[0][0])} ${nf(M[0][1])}; ${nf(M[1][0])} ${nf(M[1][1])}]\ndet M = ${nf(det)}，tr M = ${nf(tr)}\nR = ${nf(det)} − ${k}×${nf(tr)}² = ${nf(R)}`),
+      stats(stat(nf(l1, 3), "λ₁"), stat(nf(l2, 3), "λ₂"), el("div", { class: "stat" }, el("b", { style: `color:var(--${cls[1]})` }, cls[0]), el("span", {}, "判定")))));
+    const W = 340, H = 300, top = Math.max(40, 1.3 * Math.max(l1, l2, 1)), A = axes(W, H, 0, top, 0, top, { xl: "λ₁", yl: "λ₂" });
+    let g = ""; const n = 40, st = top / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = (i + 0.5) * st, b = (j + 0.5) * st, r = a * b - k * (a + b) ** 2;
+      const col = r > T ? "ok" : r < -T ? "bad" : ""; if (col) g += Rc(A.X(i * st), A.Y((j + 1) * st), A.X(st) - A.X(0) + 0.3, A.Y(0) - A.Y(st) + 0.3, col, 0.18); }
+    g += A.g + Dt(A.X(l1), A.Y(l2), 6, "hi") + Dt(A.X(l2), A.Y(l1), 3, "hi");
+    g += Tx(A.X(top * 0.72), A.Y(top * 0.72), "角点", "ok", "middle", 13, 600) + Tx(A.X(top * 0.85), A.Y(top * 0.06), "边缘", "bad", "middle", 13, 600) + Tx(A.X(top * 0.06), A.Y(top * 0.85), "边缘", "bad", "middle", 13, 600) + Tx(A.X(top * 0.06), A.Y(top * 0.04), "平坦", "muted", "start", 12);
+    put("hrsvg", svg(W, H, g));
+  } catch (e) { $("hrerr").textContent = e.message; }
+}
+seg("hrMode", m => { $("hrM").hidden = m !== "m"; $("hrGl").hidden = m !== "g"; hrRun(); });
+["hrA", "hrB", "hrC", "hrG", "hrK", "hrT"].forEach(i => $(i).addEventListener("input", hrRun)); hrRun();
+on(["sfS", "sfR", "sfG"], () => {
+  const s = Math.max(1, Math.round(v("sfS") || 1)), r = Math.max(1, v("sfR") || 1), s0 = v("sfG") || 1.6, p = CV.siftParams(s, r);
+  put("sfout", table(["量", "值", "说明"], [["相邻尺度比 k", nf(p.k, 4), `2^(1/${s})`], ["每组高斯图", p.gauss, "s + 3"], ["每组 DoG", p.dog, "s + 2（能检测极值的有 s 层）"],
+    ["比较的邻居", p.neighbours, "同层 8 + 上下层各 9"], ["边缘阈值 tr²/det", nf(p.edge, 3), `(r + 1)²/r，r = ${r}，超过就丢弃`], ["主方向直方图", "36 个桶", "每桶 10°，≥ 80% 峰值另建关键点"],
+    ["描述子", p.desc, "4 × 4 子区域 × 8 方向"], ["第一组的 σ", Array.from({ length: p.gauss }, (_, i) => nf(s0 * p.k ** i, 2)).join("、"), "σ₀·kⁱ"]], { left: [0, 2] }));
+});
+on(["hvM", "hvA"], () => {
+  const m = v("hvM") || 0, a = (((v("hvA") || 0) % 180) + 180) % 180, h = CV.hogVote(m, a), mx = Math.max(...h, 1e-9);
+  put("hvout", el("div", {}, ...h.map((x, i) => el("div", { class: "bar" }, el("span", {}, `${i * 20 + 10}°`), el("div", {}, el("i", { style: `width:${100 * x / mx}%` })), el("span", {}, nf(x, 3))))));
+});
+on(["hdW", "hdH", "hdC", "hdB", "hdS", "hdN"], guard("hderr", () => {
+  const [w, h, c, b, s, n] = ["hdW", "hdH", "hdC", "hdB", "hdS", "hdN"].map(v); need([w, h, c, b, s, n].every(x => isInt(x) && x >= 1), "都要是正整数");
+  need(b * c <= w && b * c <= h, "块比窗口还大");
+  const r = CV.hogDim(w, h, c, b, s, n);
+  $("hdout").textContent = `横向块数 ⌊(${w} − ${b}×${c})/${s}⌋ + 1 = ${r.bx}，纵向 ⌊(${h} − ${b}×${c})/${s}⌋ + 1 = ${r.by}\n每块 ${b}×${b} 个细胞 × ${n} 个方向 = ${b * b * n} 维\n总维数 ${r.bx} × ${r.by} × ${b * b * n} = ${big(r.dim)}`;
+}));
+on(["iiI", "iiX", "iiY", "iiW", "iiH"], guard("iierr", () => {
+  const I = mat("iiI", "图像"), [x, y, w, h] = ["iiX", "iiY", "iiW", "iiH"].map(v), S = CV.integral(I);
+  need([x, y, w, h].every(isInt) && x >= 0 && y >= 0 && w >= 1 && h >= 1 && x + w <= I[0].length && y + h <= I.length, "矩形要落在图像里（x、y 从 0 开始）");
+  const corners = [[y, x], [y, x + w], [y + h, x], [y + h, x + w]];
+  put("iiout", table(["S", ...S[0].map((_, j) => String(j))], S.map((r, i) => [`<b>${i}</b>`, ...r.map((v2, j) => corners.some(([a, b]) => a === i && b === j) ? `<b class="hiC">${v2}</b>` : v2)])));
+  let direct = 0; for (let i = y; i < y + h; i++) for (let j = x; j < x + w; j++) direct += I[i][j];
+  $("iicalc").textContent = `S 比图像多一行一列（S[i][j] = 左上 i×j 块的和）\n和 = S[${y + h}][${x + w}] − S[${y}][${x + w}] − S[${y + h}][${x}] + S[${y}][${x}] = ${S[y + h][x + w]} − ${S[y][x + w]} − ${S[y + h][x]} + ${S[y][x]} = ${CV.rectSum(S, x, y, w, h)}（直接相加 = ${direct}）`;
+}));
+on(["haW", "haH", "caN", "caD", "caF"], () => {
+  const W = Math.max(1, Math.min(64, Math.round(v("haW") || 24))), H = Math.max(1, Math.min(64, Math.round(v("haH") || 24))), rows = CV.haarCount(W, H);
+  put("haout", table(["类型", "数量"], [...rows.map(([n, c]) => [n, big(c)]), ["<b>合计</b>", `<b>${big(rows.reduce((s, r) => s + r[1], 0))}</b>`]], { left: [0] }));
+  const n = v("caN"), d = v("caD"), f = v("caF"), [D, F] = CV.cascade(n, d, f);
+  $("caout").textContent = `总检测率 D = d^n = ${d}^${n} = ${nf(D, 4)}\n总误检率 F = f^n = ${f}^${n} = ${F.toExponential(3)}`;
+});
+
+// ---------------------------------------------------------------- geometry
+on(["rsP", "rsW", "rsS"], guard("rserr", () => {
+  const p = v("rsP"), w = v("rsW"), s = v("rsS"); need(p > 0 && p < 1, "p 要在 0 和 1 之间"); need(w > 0 && w <= 1, "w 要在 0 和 1 之间"); need(isInt(s) && s >= 1, "s 是正整数");
+  if (w === 1) { $("rsout").textContent = "全是内点：1 次就够"; }
+  else { const raw = Math.log(1 - p) / Math.log(1 - w ** s); $("rsout").textContent = `N = log(1 − ${p}) / log(1 − ${w}^${s}) = ${nf(Math.log(1 - p), 4)} / ${nf(Math.log(1 - w ** s), 4)} = ${nf(raw, 3)} → 向上取整 ${CV.ransacIters(p, w, s)}`; }
+  const W = [0.3, 0.5, 0.7, 0.8, 0.9], SS = [[2, "直线"], [3, "仿射 / 圆"], [4, "单应"], [5, "E 五点法"], [7, "F 七点法"], [8, "F 八点法"]];
+  put("rstbl", table(["s", "模型", ...W.map(x => `w = ${x}`)], SS.map(([k, nm]) => [k, nm, ...W.map(x => CV.ransacIters(p, x, k))]), { hl: i => SS[i][0] === s, left: [1] }));
+}));
+put("dofout", table(["变换", "自由度", "最少点对", "保持不变的"], CV.DOF.map(r => [r[0], r[1], r[2], r[3]]), { left: [0, 3] }));
+on(["hmP", "hmQ"], guard("hmerr", () => {
+  const rows = matrix($("hmP").value); need(rows.length >= 4 && rows.every(r => r.length === 4 && r.every(Number.isFinite)), "每行 4 个数 x y u v，至少 4 行");
+  const src = rows.map(r => [r[0], r[1]]), dst = rows.map(r => [r[2], r[3]]), H = CV.homography(src, dst), q = vec("hmQ", 2, "点 ");
+  const back = src.map(p => CV.applyH(H, p).xy), err = back.map((b, i) => Math.hypot(b[0] - dst[i][0], b[1] - dst[i][1]));
+  put("hmout", el("div", {}, el("h3", {}, "H（h₃₃ = 1）"), mtx(H, 5), el("h3", {}, "回代检查"),
+    table(["x", "y", "u", "v", "H·x 得到", "误差"], rows.map((r, i) => [r[0], r[1], r[2], r[3], `(${nf(back[i][0], 3)}, ${nf(back[i][1], 3)})`, nf(err[i], 4)]))));
+  const m = CV.applyH(H, q);
+  $("hmq").textContent = `H·(${q.join(", ")}, 1)ᵀ = (${m.hom.map(x => nf(x, 4)).join(", ")}) → 除以第三个分量 → (${nf(m.xy[0], 4)}, ${nf(m.xy[1], 4)})`;
+  const W = 640, Hh = 280, pane = (pts, extra, off, title, col) => {
+    const xs = pts.map(p => p[0]).concat(extra[0]), ys = pts.map(p => p[1]).concat(extra[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const sc = Math.min(260 / (x1 - x0 || 1), 210 / (y1 - y0 || 1)), X = x => off + 30 + (x - x0) * sc, Y = y => 40 + (y - y0) * sc;
+    let g = Tx(off + 30, 20, title, col, "start", 12, 600) + Pa([...pts, pts[0]].map(p => [X(p[0]), Y(p[1])]), col, 2, col, 0.12);
+    pts.forEach((p, i) => g += Dt(X(p[0]), Y(p[1]), 4, col) + Tx(X(p[0]) + 6, Y(p[1]) - 6, String(i + 1), "muted", "start", 11));
+    return g + Dt(X(extra[0]), Y(extra[1]), 5, "hi");
+  };
+  put("hmsvg", svg(W, Hh, pane(src, q, 0, "源点（y 向下）", "p1") + pane(dst, m.xy, W / 2, "目标点", "p3")));
+}));
+on(["epF", "epCx", "epCy", "epRy", "epT", "epX"], guard("eperr", () => {
+  const [f, cx, cy, ry] = ["epF", "epCx", "epCy", "epRy"].map(v); need(f > 0, "f 要大于 0");
+  const t = vec("epT", 3, "t "), x = vec("epX", 2, "点 x "); need(t.some(a => Math.abs(a) > 1e-12), "t = 0（纯旋转）时 E = 0，没有对极几何，两幅图之间是单应");
+  const K = [[f, 0, cx], [0, f, cy], [0, 0, 1]], R = CV.rot("y", ry), E = CV.essential(R, t), F = CV.fundamental(K, K, R, t), l = CV.epiline(F, x), e2 = CV.matvec(K, t);
+  const sg = (c, t) => (c < 0 ? " − " : " + ") + nf(Math.abs(c), 4) + t, line = `${nf(l[0], 4)}·x${sg(l[1], "·y")}${sg(l[2], "")} = 0`;
+  put("epout", el("div", {}, el("div", { class: "two" }, el("div", {}, el("h3", {}, "E = [t]× R"), mtx(E, 4)), el("div", {}, el("h3", {}, "F = K⁻ᵀ E K⁻¹"), mtx(F, 5))),
+    el("p", { class: "out" }, `det F = ${nf(CV.det3(F), 8)}（秩 2）\n图 2 中的极线 l₂ = F·x₁：${line}${Math.abs(l[0]) < 1e-9 ? `，即 y = ${nf(-l[2] / l[1], 4)}（水平线）` : ""}\n极点 e₂ ~ K·t = ${Math.abs(e2[2]) < 1e-12 ? `无穷远（方向 ${nf(e2[0], 3)}, ${nf(e2[1], 3)}）：两台相机平行，极线互相平行` : `(${nf(e2[0] / e2[2], 3)}, ${nf(e2[1] / e2[2], 3)})`}`)));
+}));
+on(["stF", "stB", "stD", "stE"], guard("sterr", () => {
+  const [f, B, d, dd] = ["stF", "stB", "stD", "stE"].map(v); need(f > 0 && B > 0 && d > 0, "f、B、d 都要大于 0");
+  const Z = CV.depth(f, B, d), dZ = CV.depthRes(f, B, Z, dd);
+  put("stout", stats(stat(nf(Z, 4) + " m", "Z = f·B/d"), stat("±" + nf(dZ, 4) + " m", "ΔZ ≈ Z²·Δd/(f·B)"), stat(d > dd ? `${nf(CV.depth(f, B, d + dd), 4)} ~ ${nf(CV.depth(f, B, d - dd), 4)}` : "—", "d ± Δd 的真实深度")));
+  const W = 420, H = 200, dmax = Math.max(3 * d, 10), zmax = CV.depth(f, B, Math.max(dmax / 12, 0.5)), A = axes(W, H, 0, dmax, 0, zmax, { xl: "视差 d（像素）", yl: "深度 Z（米）" });
+  const pts = []; for (let k = 1; k <= 120; k++) { const dk = dmax / 12 + (dmax - dmax / 12) * k / 120; pts.push([A.X(dk), A.Y(CV.depth(f, B, dk))]); }
+  put("stsvg", svg(W, H, A.g + Pa(pts, "p1", 2) + Ln(A.X(d), A.Y(0), A.X(d), A.Y(Z), "hi", 1, "4 3") + Dt(A.X(d), A.Y(Math.min(Z, zmax)), 5, "hi")));
+}));
+on(["trF", "trB", "trCx", "trCy", "trXl", "trXr", "trY"], guard("trerr", () => {
+  const [f, B, cx, cy, xl, xr, y] = ["trF", "trB", "trCx", "trCy", "trXl", "trXr", "trY"].map(v); need(f > 0 && B > 0, "f、B 要大于 0"); need(xl > xr, "x_L 要大于 x_R（视差为正）");
+  const X = CV.triangulateRectified(f, cx, cy, B, xl, xr, y);
+  $("trout").textContent = `d = x_L − x_R = ${nf(xl - xr)}\nZ = f·B/d = ${nf(X[2], 4)}\nX = (x_L − cx)·Z/f = ${nf(X[0], 4)}，Y = (y − cy)·Z/f = ${nf(X[1], 4)}`;
+}));
+
+// ---------------------------------------------------------------- flow / tracking
+on(["lkA", "lkB", "lkC", "lkD", "lkE"], guard("lkerr", () => {
+  const [a, b, c, d, e] = ["lkA", "lkB", "lkC", "lkD", "lkE"].map(v); need([a, b, c, d, e].every(Number.isFinite), "请填数字");
+  const [l1, l2] = CV.eig2([[a, b], [b, c]]), r = CV.lk(a, b, c, d, e);
+  put("lkout", el("div", {}, el("p", { class: "out" }, `[${a} ${b}; ${b} ${c}]·[u; v] = [${nf(-d)}; ${nf(-e)}]\ndet = ${a}×${c} − ${b}² = ${nf(r[2])}\nu = (−ΣIxIt·ΣIy² + ΣIyIt·ΣIxIy)/det = ${nf(r[0])}\nv = (−ΣIyIt·ΣIx² + ΣIxIt·ΣIxIy)/det = ${nf(r[1])}`),
+    stats(stat(`(${nf(r[0], 3)}, ${nf(r[1], 3)})`, "(u, v)"), stat(`${nf(l1, 3)}, ${nf(l2, 3)}`, "特征值"), stat(l2 > 0 ? nf(l1 / l2, 2) : "∞", "λ₁/λ₂（越大越病态）"))));
+}));
+function brute(C) { const n = C.length, m = C[0].length; let best = Infinity; const used = new Array(m).fill(false);
+  (function go(i, s) { if (s >= best) return; if (i === n) { best = s; return; } for (let j = 0; j < m; j++) if (!used[j]) { used[j] = true; go(i + 1, s + C[i][j]); used[j] = false; } })(0, 0); return best; }
+on(["huC"], guard("huerr", () => {
+  let Cm = mat("huC", "代价矩阵"), tr = false; if (Cm.length > Cm[0].length) { Cm = CV.transpose(Cm); tr = true; }
+  const r = CV.hungarian(Cm);
+  const t = table(["", ...Cm[0].map((_, j) => tr ? `轨迹 ${j}` : `检测 ${j}`)], Cm.map((row, i) => [`<b>${tr ? "检测" : "轨迹"} ${i}</b>`, ...row.map((c, j) => r.col[i] === j ? `<b class="hiC">${nf(c)}</b>` : nf(c))]));
+  put("huout", t);
+  $("hucost").textContent = `匹配：${r.col.map((j, i) => tr ? `轨迹 ${j} ↔ 检测 ${i}` : `轨迹 ${i} ↔ 检测 ${j}`).join("，")}\n总代价 ${nf(r.cost, 6)}${Cm.length <= 8 && Cm[0].length <= 9 ? `（穷举验证：${nf(brute(Cm), 6)}）` : ""}${tr ? "\n行多于列：已转置，多出来的轨迹没有匹配" : ""}`;
+}));
+on(["kfX", "kfV", "kfP", "kfR", "kfQ", "kfT", "kfZ"], guard("kferr", () => {
+  const [x0, v0, p0, R, q, dt] = ["kfX", "kfV", "kfP", "kfR", "kfQ", "kfT"].map(v); need([x0, v0, p0, R, q, dt].every(Number.isFinite) && p0 >= 0 && R > 0 && q >= 0 && dt > 0, "P₀、q ≥ 0，R、Δt > 0");
+  const Z = nums($("kfZ").value); need(Z.length >= 1 && Z.length <= 60 && Z.every(Number.isFinite), "观测序列填 1 到 60 个数");
+  let x = [x0, v0], P = [[p0, 0], [0, p0]]; const rows = [], est = [], pred = [];
+  Z.forEach((z, i) => { const s = CV.kalman1(x, P, z, R, q, dt); rows.push([i + 1, nf(z, 3), `${nf(s.xp[0], 3)}, ${nf(s.xp[1], 3)}`, nf(s.Pp[0][0], 3), `${nf(s.K[0], 3)}, ${nf(s.K[1], 3)}`, nf(s.y, 3), `<b>${nf(s.x[0], 3)}, ${nf(s.x[1], 3)}</b>`, nf(s.P[0][0], 3)]);
+    pred.push(s.xp[0]); est.push(s.x[0]); x = s.x; P = s.P; });
+  put("kfout", table(["步", "z", "预测 x⁻（位置, 速度）", "P⁻₀₀", "增益 K", "新息 z − Hx⁻", "更新后 x", "P₀₀"], rows));
+  const W = 520, H = 220, all = [...Z, ...est, ...pred, x0], A = axes(W, H, 0, Z.length * dt, Math.min(...all) - 0.5, Math.max(...all) + 0.5, { xl: "时间", yl: "位置" });
+  let g = A.g + Pa([[A.X(0), A.Y(x0)], ...est.map((e, i) => [A.X((i + 1) * dt), A.Y(e)])], "p1", 2);
+  Z.forEach((z, i) => g += Dt(A.X((i + 1) * dt), A.Y(z), 4, "hi")); pred.forEach((p, i) => g += Dt(A.X((i + 1) * dt), A.Y(p), 3, "p3"));
+  g += legend(W - 14, 16, [["● 观测", "hi"], ["● 预测", "p3"], ["— 估计", "p1"]]);
+  put("kfsvg", svg(W, H, g));
+}));
+
+// ---------------------------------------------------------------- Otsu / morphology / CCL
+on(["otH"], guard("oterr", () => {
+  const h = nums($("otH").value); need(h.length >= 2 && h.length <= 256 && h.every(x => x >= 0 && Number.isFinite(x)) && h.some(x => x > 0), "填 2 到 256 个非负数");
+  const r = CV.otsu(h); need(r.sb[r.k] > 0, "只有一个灰度级有像素，分不成两类");
+  const d = CV.otsuDetail(h, r.k);
+  put("otout", stats(stat(r.k, "阈值 k（≤ k 为一类）"), stat(nf(d.w0, 4) + " / " + nf(d.w1, 4), "ω₀ / ω₁"), stat(nf(d.m0, 4) + " / " + nf(d.m1, 4), "μ₀ / μ₁"), stat(nf(d.sb, 4), "σ_B² 最大值")));
+  const W = 540, H = 210, L = h.length, mh = Math.max(...h), ms = Math.max(...r.sb), A = axes(W, H, 0, L, 0, 1, { nx: Math.min(8, L), ny: 2, xl: "灰度", yl: "" });
+  let g = A.g; const bw = (A.X(1) - A.X(0));
+  h.forEach((c, k) => g += Rc(A.X(k) + 0.5, A.Y(c / mh), Math.max(bw - 1, 0.6), A.Y(0) - A.Y(c / mh), k <= r.k ? "p1" : "p3", 0.75));
+  g += Pa(r.sb.map((s, k) => [A.X(k + 0.5), A.Y(s / ms)]), "hi", 2) + Ln(A.X(r.k + 1), A.Y(0), A.X(r.k + 1), A.Y(1), "hi", 1.5, "5 3");
+  g += legend(W - 14, 18, [["■ ≤ k", "p1"], ["■ > k", "p3"], ["— σ_B²(k)", "hi"]]);
+  put("otsvg", svg(W, H, g));
+  put("ottbl", L <= 32 ? table(["k", "ω₀", "μ₀", "μ₁", "σ_B²"], h.map((_, k) => { const q = CV.otsuDetail(h, k); return [k, nf(q.w0, 3), isFinite(q.m0) ? nf(q.m0, 3) : "—", isFinite(q.m1) ? nf(q.m1, 3) : "—", nf(r.sb[k], 4)]; }), { hl: i => i === r.k }) : null);
+}));
+const MEX = {
+  open: [[0, 0, 0, 0, 0, 0, 0, 0], [0, 1, 1, 1, 1, 0, 0, 0], [0, 1, 1, 1, 1, 1, 0, 1], [0, 1, 1, 1, 1, 0, 0, 0], [0, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]],
+  close: [[0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 0, 0], [0, 0, 1, 0, 1, 1, 1, 0, 0], [0, 0, 1, 1, 1, 0, 1, 0, 0], [0, 0, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0]],
+  clear: Array.from({ length: 8 }, () => new Array(10).fill(0)) };
+let mpA = MEX.open.map(r => r.slice());
+function gridSvg(A, cell, fn) { const H = A.length, W = A[0].length; let g = ""; A.forEach((r, i) => r.forEach((x, j) => g += fn(i, j, j * cell + 2, i * cell + 2, cell - 2)));
+  return svg(W * cell + 4, H * cell + 4, g); }
+function mpRun() {
+  const op = segVal("mpOp"), S = segVal("mpSe") === "sq" ? [[1, 1, 1], [1, 1, 1], [1, 1, 1]] : [[0, 1, 0], [1, 1, 1], [0, 1, 0]];
+  const B = { er: CV.erode, di: CV.dilate, op: CV.opening, cl: CV.closing, bd: CV.boundary }[op](mpA, S);
+  const a = mpA.flat().filter(Boolean).length, b = B.flat().filter(Boolean).length, rem = mpA.flat().filter((x, k) => x && !B.flat()[k]).length, add = B.flat().filter((x, k) => x && !mpA.flat()[k]).length;
+  const sA = gridSvg(mpA, 28, (i, j, x, y, s) => `<rect data-i="${i}" data-j="${j}" x="${x}" y="${y}" width="${s}" height="${s}" rx="3" style="cursor:pointer;fill:${mpA[i][j] ? C("p1") : C("surface")};stroke:${C("line")}"/>`);
+  sA.addEventListener("click", e => { const t = e.target; if (t.dataset.i === undefined) return; const i = +t.dataset.i, j = +t.dataset.j; mpA[i][j] = mpA[i][j] ? 0 : 1; mpRun(); });
+  put("mpA", sA);
+  put("mpB", gridSvg(B, 28, (i, j, x, y, s) => B[i][j] ? Rc(x, y, s, s, mpA[i][j] ? "p1" : "ok", mpA[i][j] ? 1 : 0.85)
+    : mpA[i][j] ? Rc(x + 1, y + 1, s - 2, s - 2, "bad", 0.12, "bad", 2, "3 2") : Rc(x, y, s, s, "surface", 1, "line")));
+  put("mpstat", stats(stat(a, "输入像素"), stat(b, "结果像素"), stat(rem, "去掉"), stat(add, "新增")));
+}
+seg("mpOp", mpRun); seg("mpSe", mpRun); seg("mpEx", k => { mpA = MEX[k].map(r => r.slice()); mpRun(); }); mpRun();
+function ccRun() {
+  try {
+    $("ccerr").textContent = "";
+    const A = mat("ccI", "二值图"); need(A.flat().every(x => x === 0 || x === 1), "只能填 0 和 1"); need(A.length <= 20 && A[0].length <= 24, "最大 20 × 24");
+    const conn = +segVal("ccC"), r = CV.ccl(A, conn);
+    const cell = 30, txt = (L, i, j, x, y, s, colr) => L[i][j] ? Rc(x, y, s, s, colr, 0.3) + Tx(x + s / 2, y + s / 2 + 4, String(L[i][j]), "fg", "middle", 12, 600) : Rc(x, y, s, s, "surface", 1, "line");
+    put("ccA", gridSvg(r.first, cell, (i, j, x, y, s) => txt(r.first, i, j, x, y, s, "muted")));
+    put("ccB", gridSvg(r.labels, cell, (i, j, x, y, s) => txt(r.labels, i, j, x, y, s, PAL[(r.labels[i][j] - 1) % PAL.length])));
+    $("ccout").textContent = `${conn} 连通：${r.n} 个连通域\n第一遍发出 ${Math.max(0, ...r.first.flat())} 个临时标号；等价对 ${r.eq.length ? r.eq.map(([a, b]) => `(${a}, ${b})`).join("、") : "无"}`;
+  } catch (e) { $("ccerr").textContent = e.message; }
+}
+seg("ccC", ccRun); $("ccI").addEventListener("input", ccRun); ccRun();
+
+// ---------------------------------------------------------------- detection metrics
+const boxOK = (b, name) => { need(b[2] > b[0] && b[3] > b[1], `${name}要满足 x2 > x1、y2 > y1`); return b; };
+function boxFrame(boxes, W, H) { const xs = boxes.flatMap(b => [b[0], b[2]]), ys = boxes.flatMap(b => [b[1], b[3]]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = 0.08 * Math.max(x1 - x0, y1 - y0);
+  const s = Math.min((W - 20) / (x1 - x0 + 2 * pad), (H - 20) / (y1 - y0 + 2 * pad)); return { X: x => 10 + (x - x0 + pad) * s, Y: y => 10 + (y - y0 + pad) * s, s }; }
+on(["ioA", "ioB"], guard("ioerr", () => {
+  const a = boxOK(vec("ioA", 4, "框 A "), "框 A"), b = boxOK(vec("ioB", 4, "框 B "), "框 B"), r = CV.iou(a, b);
+  put("ioout", el("div", {}, stats(stat(nf(r.inter, 4), "交集"), stat(nf(r.union, 4), "并集"), stat(nf(r.iou, 4), "IoU")),
+    el("p", { class: "out" }, `交集宽 = max(0, min(${a[2]}, ${b[2]}) − max(${a[0]}, ${b[0]}))，高同理\n并集 = 面积A + 面积B − 交集 = ${nf((a[2] - a[0]) * (a[3] - a[1]))} + ${nf((b[2] - b[0]) * (b[3] - b[1]))} − ${nf(r.inter)}`)));
+  const W = 360, H = 260, F = boxFrame([a, b], W, H);
+  let g = Rc(F.X(a[0]), F.Y(a[1]), (a[2] - a[0]) * F.s, (a[3] - a[1]) * F.s, "p1", 0.15, "p1", 2) + Rc(F.X(b[0]), F.Y(b[1]), (b[2] - b[0]) * F.s, (b[3] - b[1]) * F.s, "p3", 0.15, "p3", 2);
+  const ix0 = Math.max(a[0], b[0]), iy0 = Math.max(a[1], b[1]), ix1 = Math.min(a[2], b[2]), iy1 = Math.min(a[3], b[3]);
+  if (ix1 > ix0 && iy1 > iy0) g += Rc(F.X(ix0), F.Y(iy0), (ix1 - ix0) * F.s, (iy1 - iy0) * F.s, "hi", 0.55);
+  g += Tx(F.X(a[0]) + 6, F.Y(a[1]) + 16, "A", "p1", "start", 13, 600) + Tx(F.X(b[2]) - 6, F.Y(b[3]) - 8, "B", "p3", "end", 13, 600);
+  put("iosvg", svg(W, H, g));
+}));
+on(["nmB", "nmT"], guard("nmerr", () => {
+  const rows = matrix($("nmB").value); need(rows.length >= 1 && rows.length <= 30 && rows.every(r => r.length === 5 && r.every(Number.isFinite)), "每行 5 个数：x1 y1 x2 y2 得分");
+  const boxes = rows.map((r, i) => boxOK(r.slice(0, 4), `第 ${i} 个框`)), sc = rows.map(r => r[4]), thr = v("nmT"); need(thr >= 0 && thr <= 1, "阈值在 0 到 1 之间");
+  const r = CV.nms(boxes, sc, thr);
+  put("nmout", table(["步", "留下", "与剩余各框的 IoU", "删除（IoU > " + thr + "）"], r.steps.map((s, k) => [k + 1, `<b>${s.keep}</b>（${sc[s.keep]}）`, s.rest.length ? s.rest.map((j, q) => `${j}: ${nf(s.ious[q], 3)}`).join("，") : "—", s.drop.length ? s.drop.join("、") : "—"]), { left: [2] }));
+  const W = 420, H = 300, F = boxFrame(boxes, W, H); let g = "";
+  boxes.forEach((b, i) => { const kept = r.keep.includes(i), col = kept ? PAL[r.keep.indexOf(i) % 4] : "muted";
+    g += Rc(F.X(b[0]), F.Y(b[1]), (b[2] - b[0]) * F.s, (b[3] - b[1]) * F.s, kept ? col : "", kept ? 0.1 : 0, col, kept ? 2.2 : 1.2, kept ? "" : "5 4");
+    g += Tx(F.X(b[0]) + 4, F.Y(b[1]) + 13, `${i} · ${sc[i]}`, col, "start", 11, kept ? 600 : 400); });
+  put("nmsvg", svg(W, H, g + Tx(W - 8, H - 8, "实线 = 留下，虚线 = 被抑制", "muted", "end", 11)));
+}));
+on(["apT", "apN"], guard("aperr", () => {
+  const tp = nums($("apT").value), n = v("apN"); need(tp.length >= 1 && tp.length <= 60 && tp.every(x => x === 0 || x === 1), "只填 0 和 1（最多 60 个）");
+  need(isInt(n) && n >= 1, "真值框数是正整数"); need(tp.filter(Boolean).length <= n, "TP 的个数不能超过真值框数");
+  const pr = CV.prCurve(tp, n), ap = CV.apVOC(tp, n), ap11 = CV.apVOC(tp, n, true);
+  const mrec = [0, ...pr.map(x => x.r), 1], mpre = [0, ...pr.map(x => x.p), 0]; for (let i = mpre.length - 2; i >= 0; i--) mpre[i] = Math.max(mpre[i], mpre[i + 1]);
+  const steps = []; for (let i = 1; i < mrec.length; i++) if (mrec[i] !== mrec[i - 1]) steps.push([mrec[i - 1], mrec[i], mpre[i]]);
+  const p11 = Array.from({ length: 11 }, (_, k) => { const t = k / 10; let m = 0; pr.forEach(x => { if (x.r >= t - 1e-12) m = Math.max(m, x.p); }); return m; });
+  put("apout", el("div", {}, stats(stat(nf(ap, 4), "AP（全点插值）"), stat(nf(ap11, 4), "AP（11 点法）")),
+    el("p", { class: "out" }, `全点：${steps.filter(s => s[2] > 0).map(([a, b, p]) => `${nf(b - a, 3)}×${nf(p, 3)}`).join(" + ")} = ${nf(ap, 4)}\n11 点：(${p11.map(x => nf(x, 3)).join(" + ")}) / 11 = ${nf(ap11, 4)}`)));
+  put("aptbl", table(["名次", "", "累计 TP", "累计 FP", "精度 P", "查全率 R", "插值 P"], pr.map((x, i) => [i + 1, tp[i] ? "TP" : "FP", x.tp, x.fp, nf(x.p, 3), nf(x.r, 3), nf(mpre[i + 1], 3)])));
+  const W = 380, H = 318, A = axes(W, H, 0, 1, 0, 1.05, { xl: "R", yl: "P", nx: 5, ny: 5, b: 48 });
+  let g = A.g; steps.forEach(([a, b, p]) => g += Rc(A.X(a), A.Y(p), A.X(b) - A.X(a), A.Y(0) - A.Y(p), "hi", 0.22));
+  g += Pa(steps.flatMap(([a, b, p]) => [[A.X(a), A.Y(p)], [A.X(b), A.Y(p)]]), "hi", 2);
+  pr.forEach(x => g += Dt(A.X(x.r), A.Y(x.p), 3.5, "p1")); p11.forEach((p, k) => g += `<circle cx="${nf(A.X(k / 10), 2)}" cy="${nf(A.Y(p), 2)}" r="4" style="fill:none;stroke:${C("p2")};stroke-width:1.5"/>`);
+  put("apsvg", svg(W, H, g + legend(W - 12, H - 6, [["● P-R 点", "p1"], ["○ 11 点插值", "p2"], ["▭ 全点面积", "hi"]])));
+}));
+on(["bbP", "bbG"], guard("bberr", () => {
+  const p = vec("bbP", 4, "P "), g = vec("bbG", 4, "G "); need(p[2] > 0 && p[3] > 0 && g[2] > 0 && g[3] > 0, "宽高要大于 0");
+  const t = CV.bboxEncode(p, g), back = CV.bboxDecode(p, t);
+  $("bbout").textContent = `t_x = (Gx − Px)/Pw = ${nf(t[0], 4)}    t_y = (Gy − Py)/Ph = ${nf(t[1], 4)}\nt_w = ln(Gw/Pw) = ${nf(t[2], 4)}    t_h = ln(Gh/Ph) = ${nf(t[3], 4)}\n解码回去：(${back.map(x => nf(x, 4)).join(", ")})`;
+}));
+
+// ---------------------------------------------------------------- detection networks
+function roRun() {
+  try {
+    $("roerr").textContent = "";
+    const F = mat("roF", "特征图"), box = vec("roB", 4, "框 "), n = v("roN"), sc = v("roS"), sg = v("roG"), al = $("roAl").checked;
+    need(isInt(n) && n >= 1 && n <= 8, "输出 1 到 8"); need(sc > 0, "spatial_scale 要大于 0"); need(isInt(sg) && sg >= 0 && sg <= 6, "采样点 0 到 6"); need(F.length <= 16 && F[0].length <= 16, "特征图最大 16 × 16");
+    const P = CV.roiPool(F, box, n, sc), A = CV.roiAlign(F, box, n, sc, sg, al);
+    put("roP", mtx(P.res, 3)); put("roA", mtx(A.res, 3));
+    const H = F.length, W = F[0].length, cs = Math.min(52, 460 / Math.max(H, W)), X = x => 14 + (x + 0.5) * cs, Y = y => 14 + (y + 0.5) * cs;
+    let g = "";
+    F.forEach((r, i) => r.forEach((f, j) => g += Rc(X(j - 0.5), Y(i - 0.5), cs, cs, "surface", 1, "line") + Tx(X(j), Y(i) + 4, nf(f, 2), "muted", "middle", Math.min(12, cs / 3.2))));
+    P.bins.forEach(([hs, he, ws, we]) => { if (he > hs && we > ws) g += Rc(X(ws - 0.5) + 2, Y(hs - 0.5) + 2, (we - ws) * cs - 4, (he - hs) * cs - 4, "p3", 0.1, "p3", 1.5); });
+    const off = al ? 0.5 : 0, [x1, y1, x2, y2] = box.map(b => b * sc - off);
+    g += Rc(X(x1), Y(y1), (x2 - x1) * cs, (y2 - y1) * cs, "", 0, "accent", 2.2);
+    A.pts.forEach(([x, y]) => g += Dt(X(x), Y(y), 2.6, "p2"));
+    put("rosvg", svg(W * cs + 28, H * cs + 28, g));
+  } catch (e) { $("roerr").textContent = e.message; }
+}
+["roF", "roB", "roN", "roS", "roG", "roAl"].forEach(i => $(i).addEventListener("input", roRun)); roRun();
+on(["anH", "anW", "anS", "anA", "fpW", "fpH", "fpK"], () => {
+  const r = CV.anchors(v("anH"), v("anW"), v("anS"), v("anA"));
+  $("anout").textContent = `特征图 ⌈${v("anH")}/${v("anS")}⌉ × ⌈${v("anW")}/${v("anS")}⌉ = ${r.fh} × ${r.fw}\n锚框数 = ${r.fh} × ${r.fw} × ${v("anA")} = ${big(r.n)}`;
+  const w = v("fpW"), h = v("fpH"), k0 = v("fpK"), k = CV.fpnLevel(w, h, k0);
+  $("fpout").textContent = `k = ⌊k₀ + log₂(√(w·h)/224)⌋ = ⌊${k0} ${Math.log2(Math.sqrt(w * h) / 224) < 0 ? "−" : "+"} ${nf(Math.abs(Math.log2(Math.sqrt(w * h) / 224)), 4)}⌋ = ${k} → P${Math.min(5, Math.max(2, k))}${k < 2 || k > 5 ? "（再截到 P2–P5）" : ""}`;
+});
+on(["yoS", "yoB", "yoC", "ssM", "ctL", "ctT", "ctR", "ctB"], () => {
+  const S = v("yoS"), B = v("yoB"), Cn = v("yoC");
+  $("yoout").textContent = `${S} × ${S} × (${B} × 5 + ${Cn}) = ${S} × ${S} × ${B * 5 + Cn} = ${big(CV.yolo1(S, B, Cn))}`;
+  const M = matrix($("ssM").value).filter(r => r.length === 2 && r.every(Number.isFinite));
+  $("ssout").textContent = M.length ? `${M.map(([f, a]) => `${f}²×${a}`).join(" + ")} = ${big(CV.ssdBoxes(M))} 个默认框` : "每行两个数";
+  const [l, t, r, b] = ["ctL", "ctT", "ctR", "ctB"].map(v);
+  $("ctout").textContent = [l, t, r, b].every(x => x > 0) ? `中心度 = √(min(l, r)/max(l, r) × min(t, b)/max(t, b)) = √(${nf(Math.min(l, r) / Math.max(l, r), 4)} × ${nf(Math.min(t, b) / Math.max(t, b), 4)}) = ${nf(CV.centerness(l, t, r, b), 4)}` : "l、t、r、b 都要大于 0（点在框内）";
+});
+on(["fcP", "fcA", "fcG"], guard("fcerr", () => {
+  const p = v("fcP"), a = v("fcA"), gm = v("fcG"); need(p > 0 && p <= 1, "p 在 (0, 1] 之间"); need(gm >= 0, "γ ≥ 0");
+  const r = CV.focal(p, a, gm);
+  $("fcout").textContent = `交叉熵 CE = −ln p = ${nf(r.ce, 4)}\n调制因子 (1 − p)^γ = ${nf(r.factor, 6)}\nFL = α × 因子 × CE = ${nf(r.fl, 6)}（是 CE 的 ${nf(r.fl / r.ce || 0, 6)} 倍）`;
+  const W = 420, H = 260, A = axes(W, H, 0, 1, 0, 5, { xl: "p", yl: "损失" }); let g = A.g;
+  [[0, "muted"], [0.5, "p4"], [1, "p2"], [2, "p1"], [5, "p3"]].forEach(([gg, col], i) => { const pts = []; for (let k = 1; k <= 100; k++) { const q = k / 100; pts.push([A.X(q), A.Y(Math.min(5, CV.focal(q, 1, gg).fl))]); }
+    g += Pa(pts, col, 1.8) + Tx(W - 16, 20 + 14 * i, `γ = ${gg}`, col, "end", 11); });
+  g += Dt(A.X(p), A.Y(Math.min(5, CV.focal(p, 1, gm).fl)), 5, "hi");
+  put("fcsvg", svg(W, H, g));
+}));
+
+// ---------------------------------------------------------------- network sizes / ViT / InfoNCE
+on(["coN", "coK", "coS", "coP", "coD", "tcN", "tcK", "tcS", "tcP", "tcO"], () => {
+  const [n, k, s, p, d] = ["coN", "coK", "coS", "coP", "coD"].map(v);
+  if ([n, k, s, p, d].every(isInt) && n >= 1 && k >= 1 && s >= 1 && p >= 0 && d >= 1) { const ke = CV.dilatedK(k, d), out = CV.convOut(n, k, s, p, d), ex = (n + 2 * p - ke) / s;
+    $("coout").textContent = `等效核 k + (k − 1)(d − 1) = ${ke}\n⌊(n + 2p − ${ke})/s⌋ + 1 = ⌊${nf(ex, 4)}⌋ + 1 = ${out}${out < 1 ? "（核比输入还大）" : ""}${isInt(ex) ? "" : "（除不尽，向下取整）"}`; }
+  else $("coout").textContent = "都填非负整数（n、k、s、d ≥ 1）";
+  const [tn, tk, ts, tp, to] = ["tcN", "tcK", "tcS", "tcP", "tcO"].map(v);
+  $("tcout").textContent = [tn, tk, ts, tp, to].every(isInt) ? `(n − 1)·s − 2p + k + output_padding = ${tn - 1}×${ts} − ${2 * tp} + ${tk} + ${to} = ${CV.tconvOut(tn, tk, ts, tp, to)}\n（它只是形状上的逆：把 ${CV.tconvOut(tn, tk, ts, tp, to)} 用 k=${tk}、s=${ts}、p=${tp} 卷积回去得 ${CV.convOut(CV.tconvOut(tn, tk, ts, tp, to), tk, ts, tp)}）` : "都填整数";
+});
+on(["unN", "unD"], guard("unerr", () => {
+  const n = v("unN"), dp = v("unD"); need(isInt(n) && isInt(dp) && dp >= 1 && dp <= 6, "输入边长整数，下采样 1 到 6 次");
+  const r = CV.unetSizes(n, dp); need(r.seq.every(x => x > 0), "太小了：卷积后尺寸变成 0 或负数");
+  const odd = []; for (let i = 0; i < dp; i++) if (r.seq[1 + 2 * i] % 2) odd.push(r.seq[1 + 2 * i]);
+  const down = [], up = r.seq.slice(2 * dp + 2);
+  for (let i = 0; i < dp; i++) down.push(`${r.seq[2 * i]} →卷积 ${r.seq[2 * i + 1]} →池化 ${r.seq[2 * i + 2]}`);
+  $("unout").textContent = `编码器：${down.join("；")}\n底部：→卷积 ${r.seq[2 * dp + 1]}\n解码器（上采样 ×2 再卷积 −4）：${up.join(" → ")}\n输出 ${r.out} × ${r.out}${odd.length ? `\n注意：池化前出现奇数 ${odd.join("、")}，跳跃连接裁剪会错位` : ""}`;
+}));
+on(["smC"], guard("smerr", () => {
+  const M = mat("smC", "混淆矩阵"); need(M.length === M[0].length && M.length >= 2, "要是 2×2 以上的方阵"); need(M.flat().every(x => x >= 0), "不能有负数");
+  const r = CV.segMetrics(M), rows = M.map(rw => rw.reduce((a, b) => a + b, 0)), cols = M[0].map((_, j) => M.reduce((s, rw) => s + rw[j], 0));
+  const tp = M.map((rw, i) => rw[i]), pooled = tp.reduce((a, b) => a + b, 0) / tp.reduce((s, t, i) => s + rows[i] + cols[i] - t, 0);
+  put("smout", table(["类", "TP", "真值像素（行和）", "预测像素（列和）", "IoU = TP/(行 + 列 − TP)", "Dice = 2TP/(行 + 列)"], M.map((_, i) => [i, tp[i], rows[i], cols[i], nf(r.iou[i], 4), nf(r.dice[i], 4)])));
+  $("smsum").textContent = `像素准确率 PA = ${nf(r.pa, 4)}\nmIoU（先每类算再平均）= ${nf(r.miou, 4)}\n平均 Dice = ${nf(r.dice.reduce((a, b) => a + b, 0) / r.dice.length, 4)}\n对照：把所有像素混在一起算的 IoU = ${nf(pooled, 4)}（错误做法，大类会主导）`;
+}));
+on(["vtI", "vtP", "vtD", "vtL", "vtM", "vtC"], guard("vterr", () => {
+  const [I, P, D, L, M, Cn] = ["vtI", "vtP", "vtD", "vtL", "vtM", "vtC"].map(v); need([I, P, D, L, M, Cn].every(x => isInt(x) && x >= 1), "都要是正整数"); need(I % P === 0, "图像边长要能被块大小整除");
+  const r = CV.vitParams(I, P, D, L, M, Cn);
+  put("vtout", table(["部分", "公式", "参数"], [["块数 N", `(${I}/${P})²`, big(r.patches)], ["token 数", "N + 1（CLS）", big(r.tokens)], ["块嵌入", `D·P²·3 + D`, big(r.embed)],
+    ["CLS + 位置编码", "D + (N + 1)·D", big(r.clsPos)], ["每层：注意力", "4D² + 4D", big(r.attn)], ["每层：MLP", "2·D·M + M + D", big(r.ffn)], ["每层：2 个 LN", "2 × 2D", big(4 * D)],
+    ["每层合计", "", big(r.block)], [`× ${L} 层`, "", big(L * r.block)], ["最后的 LN", "2D", big(2 * D)], ["分类头", "D·C + C", big(r.head)], ["<b>总计</b>", "", `<b>${big(r.total)}</b>`]], { left: [0, 1] }));
+}));
+on(["ncS", "ncT"], guard("ncerr", () => {
+  const s = nums($("ncS").value), tau = v("ncT"); need(s.length >= 2 && s.every(Number.isFinite), "至少 2 个相似度"); need(tau > 0, "τ 要大于 0");
+  const r = CV.infoNCE(s, tau);
+  put("ncout", el("div", {}, ...r.p.map((p, i) => el("div", { class: "bar" }, el("span", {}, i ? `负 ${i}` : "正"), el("div", {}, el("i", { style: `width:${100 * p}%;${i ? "background:var(--muted)" : ""}` })), el("span", {}, nf(p, 4))))));
+  $("ncloss").textContent = `logits sᵢ/τ = ${s.map(x => nf(x / tau, 3)).join(", ")}\nL = −ln p₊ = ${nf(r.loss, 6)}`;
+}));
+on(["nrS", "nrD", "nrC"], guard("nrerr", () => {
+  const sg = nums($("nrS").value); need(sg.length >= 1 && sg.length <= 24 && sg.every(x => Number.isFinite(x) && x >= 0), "σ 填 1 到 24 个非负数");
+  let dl = nums($("nrD").value); need(dl.every(x => Number.isFinite(x) && x > 0) && (dl.length === 1 || dl.length === sg.length), "δ 填一个正数，或者每段一个"); if (dl.length === 1) dl = sg.map(() => dl[0]);
+  const cols = matrix($("nrC").value); need(cols.length === sg.length && cols.every(r => r.length === 3 && r.every(x => x >= 0 && x <= 1)), `颜色要有 ${sg.length} 行，每行 3 个 0–1 的数`);
+  const r = CV.volumeRender(sg, dl, cols), rgb = c => `rgb(${c.map(x => Math.round(255 * Math.min(1, Math.max(0, x)))).join(",")})`;
+  put("nrout", table(["段", "σ", "δ", "α = 1 − e^(−σδ)", "T（之前的透射率）", "w = T·α", "颜色"], sg.map((s, i) => [i + 1, nf(s), nf(dl[i]), nf(r.alpha[i], 4), nf(r.T[i], 4), `<b>${nf(r.w[i], 4)}</b>`, `<span style="display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;background:${rgb(cols[i])}"></span>`])));
+  put("nrsum", stats(el("div", { class: "stat", style: `background:${rgb(r.C)};min-width:64px;min-height:52px` }), stat(`(${r.C.map(x => nf(x, 4)).join(", ")})`, "像素颜色 C = Σ wᵢcᵢ"), stat(nf(r.acc, 4), "不透明度 Σw"), stat(nf(1 - r.acc, 4), "留给背景")));
+  const W = 420, H = 220, n = sg.length, A = axes(W, H, 0, n, 0, 1, { nx: n, ny: 4, xl: "沿光线的段", yl: "" }); let g = A.g; const bw = (A.X(1) - A.X(0)) / 3.4;
+  sg.forEach((_, i) => { [["T", r.T[i], "muted"], ["α", r.alpha[i], "p1"], ["w", r.w[i], "hi"]].forEach(([nm, val, col], q) => g += Rc(A.X(i) + bw * (0.3 + q * 1.05), A.Y(val), bw, A.Y(0) - A.Y(val), col, 0.85)); });
+  put("nrsvg", svg(W, H, g + legend(W - 14, 16, [["■ T", "muted"], ["■ α", "p1"], ["■ w", "hi"]])));
+}));
+on(["peL", "peD", "peI"], () => {
+  const L = Math.max(0, Math.round(v("peL") || 0)), d = Math.max(1, Math.round(v("peD") || 1)), inc = $("peI").checked;
+  $("peout").textContent = `每个坐标：sin、cos 各 ${L} 个频率 → 2L = ${2 * L}\n${d} × ${2 * L}${inc ? ` + ${d}（原始输入）` : ""} = ${CV.peDims(L, d, inc)} 维\n（NeRF：位置 L = 10 → 63，方向 L = 4 → 27）`;
+});
+
+// ---------------------------------------------------------------- quiz
+function quizRender() {
+  const box = $("qlist"); box.replaceChildren();
+  DATA.quiz.forEach((q, i) => {
+    const card = el("div", { class: "q" }, el("span", { class: "topic" }, `${i + 1} · ${q.topic}`), el("div", {}, q.q)), opts = el("div", { class: "opts" }), why = el("div", { class: "why" });
+    q.opts.forEach((o, k) => { const id = `q${i}_${k}`; const inp = el("input", { type: "radio", name: "q" + i, id });
+      inp.addEventListener("change", () => { card.classList.toggle("right", k === q.ans); card.classList.toggle("wrong", k !== q.ans);
+        why.textContent = (k === q.ans ? "✓ 正确。" : `✗ 正确答案：${q.opts[q.ans]}。`) + q.why; score(); });
+      opts.append(el("label", { for: id }, inp, o)); });
+    card.append(opts, why); box.append(card);
+  });
+  score();
+}
+function score() { const cards = [...document.querySelectorAll("#qlist .q")]; const r = cards.filter(c => c.classList.contains("right")).length, d = cards.filter(c => c.classList.contains("right") || c.classList.contains("wrong")).length;
+  $("qscore").textContent = `${r} / ${d}（共 ${cards.length} 题）`; }
+$("qreset").addEventListener("click", quizRender); quizRender();
+
+// ---------------------------------------------------------------- self-test against the video's numbers
+(function selftest() {
+  const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], K = [[800, 0, 320], [0, 800, 240], [0, 0, 1]];
+  const nms = CV.nms([[10, 10, 50, 50], [12, 12, 52, 48], [60, 60, 100, 100], [14, 8, 48, 52], [62, 58, 98, 102]], [0.9, 0.8, 0.75, 0.7, 0.6], 0.5);
+  const roi = CV.roiPool([0, 1, 2, 3, 4, 5].map(r => [0, 1, 2, 3, 4, 5].map(c => 4 * r + c)), [0, 0.5, 3.6, 4.1], 2).res;
+  const vr = CV.volumeRender([0.5, 2, 5], 0.5, [[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
+  const checks = [[CV.project(K, I3, [0, 0, 2], [1, 0.5, 2]).uv.join(","), "520,340"], [CV.vanishing(K, I3, [1, 0, 1]).join(","), "1120,240"], [String(Math.round(CV.gray(200, 100, 50))), "124"],
+    [CV.heGonzalez([790, 1023, 850, 656, 329, 245, 122, 81]).map(x => x.s).join(""), "13566777"], [(s => s.gx + "," + s.gy)(CV.sobelPatch([[50, 60, 90], [40, 70, 120], [30, 80, 150]])), "320,80"],
+    [(h => h.theta + "," + h.rho.toFixed(2))(CV.houghVote([[1, 3], [2, 2], [3, 1]], 0.01)), "45,2.83"], [CV.harrisR([[20, 0], [0, 18]]).toFixed(2), "302.24"],
+    [[[2, 0.5], [4, 0.5], [8, 0.5], [4, 0.8], [8, 0.8]].map(([s, w]) => CV.ransacIters(0.99, w, s)).join(","), "17,72,1177,9,26"],
+    [CV.applyH([[1, 0.2, 3], [0.1, 1, 2], [0.001, 0.002, 1]], [100, 50]).xy.map(x => x.toFixed(2)).join(","), "94.17,51.67"], [CV.depth(700, 0.12, 35).toFixed(3), "2.400"],
+    [CV.lk(10, 2, 5, -14, -12).slice(0, 2).join(","), "1,2"], [CV.kalman1([0, 1], [[1, 0], [0, 1]], 1.5, 1).x.map(x => x.toFixed(3)).join(","), "1.333,1.167"],
+    [CV.hungarian([[0.9, 0.2, 0.7], [0.3, 0.8, 0.4], [0.6, 0.5, 0.1]]).cost.toFixed(3), "0.600"], [String(CV.otsu([5, 15, 20, 10, 5, 15, 20, 10]).k), "3"],
+    [String(CV.ccl([[1, 1, 0, 0, 1, 1], [0, 1, 0, 0, 0, 1], [0, 1, 1, 0, 1, 1], [0, 0, 0, 1, 0, 0], [1, 1, 0, 0, 0, 1]], 4).n), "5"],
+    [String(CV.haarCount().reduce((s, r) => s + r[1], 0)), "162336"], [String(CV.hogDim().dim), "3780"], [CV.iou([0, 0, 4, 4], [2, 2, 6, 6]).iou.toFixed(4), "0.1429"], [nms.keep.join(","), "0,2"],
+    [CV.apVOC([1, 1, 0, 1, 0, 0, 1, 0], 5).toFixed(3) + "," + CV.apVOC([1, 1, 0, 1, 0, 0, 1, 0], 5, true).toFixed(3), "0.664,0.695"], [String(CV.anchors(600, 1000, 16, 9).n), "21546"],
+    [roi.flat().join(","), "10,12,18,20"], [String(CV.yolo1(7, 2, 20)) + "," + CV.ssdBoxes([[38, 4], [19, 6], [10, 6], [5, 6], [3, 4], [1, 4]]), "1470,8732"], [String(CV.unetSizes().out), "388"],
+    [String(CV.vitParams().total), "86567656"], [vr.w.map(x => x.toFixed(3)).join(","), "0.221,0.492,0.263"], [CV.peDims(10) + "," + CV.peDims(4), "63,27"]];
+  const bad = checks.filter(([a, b]) => a !== b);
+  const badge = $("selftest"); badge.classList.toggle("bad", bad.length > 0);
+  badge.lastElementChild.textContent = bad.length ? `自检：${bad.length} 项与视频不符` : `自检通过：${checks.length} 项与视频答案一致`;
+  if (bad.length) console.warn("selftest", bad);
+})();
+try { const t = localStorage.getItem("cvlab-tab"); if (t && $(t)) show(t); } catch (e) {}
+</script>
+
+</body>
+</html>
